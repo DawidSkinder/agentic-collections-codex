@@ -146,12 +146,54 @@ class FormTests(unittest.TestCase):
         args = {"group": "P", "questions": [question("Push", labels)]}
         def manual(request):
             message = request["params"]["message"]
-            self.assertIn("catalog-only commit", message)
-            self.assertIn("leaves both actions for you", message)
+            self.assertNotIn("commit before", message)
+            self.assertIn("publishes the existing branch", message)
             return {"action": "accept", "content": {"q01_choice": labels[1]}}
         result = self.run_form(args, manual)
         self.assertEqual(json.loads(result["content"][0]["text"])["answers"],
                          [{"header": "Push", "selected": [labels[1]]}])
+
+    def test_engineering_can_collect_the_four_ui_inputs_without_pm(self):
+        if not NATIVE:
+            self.skipTest("Use --native for the standalone Engineering installation")
+        import sys
+        sys.path.insert(0, str(PORT / "tests"))
+        from codex_fixture import MARKET, configure_plugins, profile_env, register
+        owner = "tsh-product-engineering"
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td).resolve()
+            project = root / "consumer"
+            subprocess.run(["git", "init", "-q", project], check=True)
+            profile, env = profile_env(root)
+            (profile / "config.toml").write_text('[features]\nremote_plugin=false\napps=false\n'
+                f'[projects.{json.dumps(str(project))}]\ntrust_level="trusted"\n')
+            register(profile, env, [owner, "tsh-core"], root)
+            configure_plugins(project, [owner, "tsh-core"], [owner, "tsh-core"])
+            config = project / ".codex/config.toml"
+            server = owner + "-questions"
+            section = f'[plugins."{owner}@{MARKET}".mcp_servers."{server}"]\nenabled = '
+            config.write_text(config.read_text().replace(section + "false", section + "true"))
+            fields = ["URL", "Locale", "Auth", "Design conflict"]
+            questions = [question(header, ["Pinned", "Choose another"]) for header in fields]
+            with (root / "log").open("w") as log, process(["codex", "app-server"], cwd=project, env=env, stderr=log) as native:
+                native.call("initialize", {"clientInfo": {"name": "engineering-form-test", "version": "1"},
+                                           "capabilities": {"experimentalApi": True}})
+                native.send({"method": "initialized"})
+                inventory = native.call("skills/list", {"cwds":[str(project)], "forceReload":True})["data"][0]["skills"]
+                enabled = {s.get("pluginId") for s in inventory}
+                self.assertIn(owner + "@" + MARKET, enabled)
+                self.assertNotIn("tsh-product-management@" + MARKET, enabled)
+                thread = native.call("thread/start", {"cwd": str(project), "ephemeral": True,
+                    "sandbox":"read-only", "approvalPolicy":"on-request"})["thread"]["id"]
+                rounds = []
+                def submit(request):
+                    schema = request["params"]["requestedSchema"]
+                    rounds.append([schema["properties"][k]["title"] for k in schema["required"]])
+                    return {"action": "accept", "content": {k:"Pinned" for k in schema["required"]}}
+                response = native.call("mcpServer/tool/call", {"threadId":thread, "server":server,
+                    "tool":"ask_user", "arguments":{"questions":questions}}, submit)
+                self.assertEqual(rounds, [fields])
+                self.assertEqual([a["header"] for a in json.loads(response["content"][0]["text"])["answers"]], fields)
 
     def test_native_codex_elicitation_accepts_and_declines(self):
         if not NATIVE:

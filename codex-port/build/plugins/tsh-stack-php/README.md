@@ -13,7 +13,7 @@ codex plugin marketplace add .
 python3 codex-port/plugin.py enable tsh-stack-php --project "/path/to/project"
 ```
 
-Register the marketplace once per distribution. Start a fresh chat in the target project after changing plugin state. If you update the package or change its native Codex switch directly, run `python3 codex-port/plugin.py sync tsh-stack-php --project "/path/to/project"` from the distribution root first.
+Register the marketplace once per distribution. Start a fresh chat in the target project after changing plugin state. For a plugin with workers, trust the project’s TSH role synchronization hook. After a native toggle or update it refreshes the workers and asks you to reopen the chat if the role list changed. You can also run `python3 codex-port/plugin.py sync tsh-stack-php --project "/path/to/project"` before opening the chat.
 
 ## Skills
 

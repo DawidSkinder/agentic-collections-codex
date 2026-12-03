@@ -1,5 +1,7 @@
 """Regression cases for Codex's local publication of a verified TSH workshop."""
 
+import contextlib
+import io
 import importlib.util
 import tempfile
 import unittest
@@ -139,7 +141,17 @@ class CloseoutTests(unittest.TestCase):
         status = "### Old task\n**Status**: PO APPROVE\n[raw](<raw notes.md>)\n"
         jira = self.live / "jira-tasks.md"
         jira.write_text(locked + status + jira.read_text() + "[raw](<raw notes.md>)\n")
-        self.close()
+        report = io.StringIO()
+        with contextlib.redirect_stdout(report):
+            self.close()
+        diagnostics = report.getvalue().splitlines()
+        self.assertEqual(len(diagnostics), 2)
+        for heading, warning in zip((locked.splitlines()[0], status.splitlines()[0]), diagnostics):
+            self.assertIn(heading, warning)
+            self.assertIn("<raw notes.md>", warning)
+            retained = warning.split("Original target from archive: ")[1].replace("%20", " ")
+            self.assertEqual((self.dest / retained).resolve(), self.live / "raw notes.md")
+            self.assertTrue((self.dest / retained).is_file())
         result = (self.dest / jira.name).read_text()
         self.assertTrue(result.startswith(locked + status))
         self.assertIn("../../../../workshop/raw%20notes.md", result)

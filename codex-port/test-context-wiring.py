@@ -172,10 +172,15 @@ class AttachmentTest(unittest.TestCase):
                  "--owner-tbd", "--parent", self.root)
         kb = self.root / "offline/offline-context"
         self.cmd(sys.executable, PACKAGE / "shared/context-catalog.py", kb)
-        self.cmd(sys.executable, SCRIPTS / "wire_codex.py", "--kb", kb, "--slug", "offline", "--self")
+        installed = self.root / "installed-package"
+        shutil.copytree(PACKAGE, installed)
+        (installed / "private-cache-note.txt").write_text("machine-local fixture")
+        installer = installed / (SCRIPTS / "wire_codex.py").relative_to(PACKAGE)
+        self.cmd(sys.executable, installer, "--kb", kb, "--slug", "offline", "--self")
+        self.assertFalse((kb / ".agents/packages" / COMPANY / "private-cache-note.txt").exists())
         self.cmd(sys.executable, PACKAGE / "shared/context-catalog.py", kb, "--check")
         catalog = kb / ".agents/plugins/marketplace.json"
-        self.assertIn("./.git/tsh-codex/", catalog.read_text())
+        self.assertIn("./.agents/packages/tsh-product-management", catalog.read_text())
         self.assertNotIn(str(self.root), catalog.read_text())
         helper = [sys.executable, SCRIPTS / "context_repo_git.py"]
         self.cmd(*helper, "init", kb)
@@ -183,30 +188,89 @@ class AttachmentTest(unittest.TestCase):
         first = self.git("rev-parse", "HEAD", cwd=kb).stdout
         remote = self.root / "new-kb.git"
         self.git("init", "--bare", "--initial-branch=main", remote)
-        absent = self.cmd(*helper, "remote", kb, remote.as_uri(), check=False)
-        self.assertIn("TSH_CODEX_DISTRIBUTION_URL", absent.stderr)
-        self.assertEqual(self.git("remote", cwd=kb).stdout, "")
-        self.env["TSH_CODEX_DISTRIBUTION_URL"] = self.company_url
         preflight = self.cmd(*helper, "remote", kb, remote.as_uri())
-        self.assertIn("create one local commit", preflight.stdout)
-        self.assertIn(self.company_url, preflight.stdout)
+        self.assertIn("Nothing was pushed", preflight.stdout)
         self.assertNotEqual(self.cmd(*helper, "first-push", kb, check=False).returncode, 0)
         self.assertEqual(self.git("rev-parse", "HEAD", cwd=kb).stdout, first)
         (kb / "unrelated.txt").write_text("private staged work")
         self.git("add", "unrelated.txt", cwd=kb)
         self.cmd(*helper, "first-push", kb, "--yes")
-        self.assertEqual(self.git("rev-parse", "HEAD^", cwd=kb).stdout, first)
+        self.assertEqual(self.git("rev-parse", "HEAD", cwd=kb).stdout, first)
         self.assertEqual(self.git("diff", "--cached", "--name-only", cwd=kb).stdout.strip(), "unrelated.txt")
-        self.assertEqual(self.git("diff", "--name-only", "HEAD^", "HEAD", cwd=kb).stdout.strip(),
-                         ".agents/plugins/marketplace.json")
         fresh = self.root / "new-teammate-kb"
         self.git("clone", "-q", remote, fresh)
-        self.assertIn(self.company_url, (fresh / ".agents/plugins/marketplace.json").read_text())
+        self.assertEqual(self.git("rev-parse", "HEAD", cwd=fresh).stdout, first)
+        self.assertEqual(catalog.read_bytes(), (fresh / ".agents/plugins/marketplace.json").read_bytes())
+        bundle = fresh / ".agents/packages" / COMPANY
+        release = {p.relative_to(PACKAGE) for p in PACKAGE.rglob("*")
+                   if p.is_file() and "__pycache__" not in p.parts and p.name != ".DS_Store"}
+        for path in release:
+            self.assertEqual((bundle / path).read_bytes(), (PACKAGE / path).read_bytes(), str(path))
+        self.assertFalse((bundle / "private-cache-note.txt").exists())
         self.assertFalse((fresh / ".git/tsh-codex").exists())
         self.assertEqual(self.inventory("offline-published-profile", fresh, shared="offline-shared", skill=None),
                          [(True, True)])
         self.assertFalse((fresh / "unrelated.txt").exists())
         self.assertEqual(len(list((fresh / ".codex/agents").glob("*.toml"))), 7)
+
+        # Reconnect a team repo after Add URL without an external company distribution.
+        url = "https://fixture.invalid/company/published-offline.git"
+        self.git("config", "--global", "url." + remote.as_uri() + ".insteadOf", url)
+        self.env["TSH_CONTEXT_HOME"] = str(self.root / "teammate-registry")
+        self.git("remote", "set-url", "origin", url, cwd=fresh)
+        linked = self.cmd(sys.executable, SCRIPTS / "wire_codex.py", "--kb", fresh, "--slug", "offline", "--url", url,
+                          "--commit", self.other, check=False)
+        self.assertEqual(linked.returncode, 0, linked.stderr + linked.stdout)
+        team_catalog = json.loads((self.other / ".agents/plugins/marketplace.json").read_text())
+        source = next(p["source"] for p in team_catalog["plugins"] if p["name"] == COMPANY)
+        self.assertEqual(source, {"source": "git-subdir", "url": url, "path": ".agents/packages/" + COMPANY})
+        self.assertEqual(self.inventory("bundled-team-profile", self.other, shared="offline-shared", skill=None), [(True, True)])
+
+    def test_printed_manual_handoff_runs_in_a_clean_operator_shell(self):
+        import shlex
+        text = (SCRIPTS.parent / "references/installation-mechanics.md").read_text()
+        snippet = text.split("## Publishing by hand", 1)[1].split("```shell", 1)[1].split("```", 1)[0]
+        self.assertNotIn("TSH_", snippet)
+        for preflight in (True, False):
+            kb = self.root / ("manual project " + str(preflight))
+            self.git("init", "-q", "-b", "reviewed", kb)
+            self.git("commit", "-qm", "approved scaffold", "--allow-empty", cwd=kb)
+            before = self.git("rev-parse", "HEAD", cwd=kb).stdout
+            remote = self.root / ("empty destination " + str(preflight))
+            self.git("init", "--bare", "-q", remote)
+            if preflight:
+                self.cmd(sys.executable, SCRIPTS / "context_repo_git.py", "remote", kb, str(remote))
+            handoff = snippet.replace("<URL>", shlex.quote(str(remote))).replace("<branch>", "reviewed")
+            self.cmd("sh", "-ec", handoff, cwd=kb)
+            self.assertEqual(self.git("rev-parse", "refs/heads/reviewed", cwd=remote).stdout, before)
+            self.assertEqual(self.git("rev-parse", "HEAD", cwd=kb).stdout, before)
+
+    def test_legacy_private_catalog_cannot_be_published_at_p(self):
+        path = self.kb / ".agents/plugins/marketplace.json"
+        catalog = json.loads(path.read_text())
+        next(entry for entry in catalog["plugins"] if entry["name"] == COMPANY)["source"] = {
+            "source": "local", "path": "./.git/tsh-codex/tsh-product-management/old"}
+        path.write_text(json.dumps(catalog))
+        self.git("commit", "-qam", "legacy fixture", cwd=self.kb)
+        before = self.git("rev-parse", "HEAD", cwd=self.kb).stdout
+        remote = self.root / "legacy.git"
+        self.git("init", "--bare", "-q", remote)
+        self.git("remote", "add", "origin", remote, cwd=self.kb)
+        denied = self.cmd(sys.executable, SCRIPTS / "context_repo_git.py", "first-push", self.kb, "--yes", check=False)
+        self.assertEqual(denied.returncode, 2)
+        self.assertIn("commit", denied.stderr)
+        self.assertEqual(self.git("rev-parse", "HEAD", cwd=self.kb).stdout, before)
+        self.assertEqual(self.git("ls-remote", "--heads", str(remote)).stdout, "")
+
+        # An explicit opt-out preserves publication of the approved branch even on legacy scaffolds.
+        from adapters.plugin_roles import set_enabled
+        settings = self.kb / ".codex/config.toml"
+        settings.write_text(set_enabled(settings.read_text(), COMPANY + "@example-context", False))
+        self.git("commit", "-qam", "reviewed opt-out", cwd=self.kb)
+        before = self.git("rev-parse", "HEAD", cwd=self.kb).stdout
+        self.cmd(sys.executable, SCRIPTS / "context_repo_git.py", "first-push", self.kb, "--yes")
+        self.assertEqual(self.git("rev-parse", "refs/heads/main", cwd=remote).stdout, before)
+        self.assertEqual(self.git("rev-parse", "HEAD", cwd=self.kb).stdout, before)
 
     def test_invalid_distribution_before_publication(self):
         old = self.root / "wrong-source"
@@ -235,6 +299,34 @@ class AttachmentTest(unittest.TestCase):
         self.assertFalse((self.client / ".agents/plugins/marketplace.json").exists())
         self.assertTrue((self.client / ".git/tsh-codex/marketplace/.agents/plugins/marketplace.json").exists())
         self.assertEqual(self.inventory("legacy-client", self.client, self.other), [(True, True), (False, False)])
+
+    def test_client_can_keep_its_tracked_hooks_while_using_private_wiring(self):
+        hooks = self.client / ".codex/hooks.json"
+        hooks.parent.mkdir(exist_ok=True)
+        hooks.write_text(json.dumps({"hooks": {"SessionStart": [{"hooks": [{"type": "command", "command": "echo client-marker"}]}]}}))
+        original = hooks.read_bytes()
+        self.git("add", ".", cwd=self.client)
+        self.git("commit", "-qm", "client maintains its hooks", cwd=self.client)
+        self.wire("--local", self.client)
+        self.assertEqual(hooks.read_bytes(), original)
+        self.assertEqual(self.git("status", "--short", cwd=self.client).stdout, "")
+        private = self.client / ".codex/config.toml"
+        self.assertIn("local:tsh-product-management", private.read_text())
+        self.wire("--local", self.client)
+        self.assertEqual(private.read_text().count("[[hooks.SessionStart]]"), 1)
+        self.assertEqual(self.inventory("private-with-client-hooks", self.client), [(True, True)])
+
+        env = dict(self.env, CODEX_HOME=str(self.root / "private-with-client-hooks"))
+        c = Client(self.client, env, self.root / "client-hooks.log")
+        try:
+            rows = c.call("hooks/list", {"cwds":[str(self.client)]})["data"][0]["hooks"]
+            commands = [row["command"] for row in rows]
+            self.assertIn("echo client-marker", commands)
+            self.assertEqual(len([cmd for cmd in commands if "role_lifecycle.py" in cmd and "local:" + COMPANY in cmd]), 1)
+        finally:
+            c.close()
+            c.proc.stdin.close()
+            c.proc.stdout.close()
 
     def test_company_opt_out(self):
         self.wire("--url", self.url, "--commit", self.team)
@@ -335,19 +427,22 @@ class AttachmentTest(unittest.TestCase):
         self.git("add", ".", cwd=distribution)
         self.git("commit", "-qm", "publish next company worker", cwd=distribution)
         self.assertEqual(self.inventory("later-profile", clone), [(True, True)])
-        subprocess.run([sys.executable, "-B", PORT / "plugin.py", "sync", COMPANY, "--project", clone],
-                       cwd=clone, env=dict(self.env, CODEX_HOME=str(self.root / "later-profile")),
-                       capture_output=True, check=True, timeout=60)
+        listener = [sys.executable, "-IB", clone / ".codex/tsh/role_lifecycle.py", COMPANY]
+        env = dict(self.env, CODEX_HOME=str(self.root / "later-profile"))
+        refresh = subprocess.run(listener, cwd=clone, env=env, capture_output=True, check=True, timeout=60)
+        self.assertIs(json.loads(refresh.stdout)["continue"], False)
+        stable = subprocess.run(listener, cwd=clone, env=env, capture_output=True, check=True, timeout=60)
+        self.assertEqual(stable.stdout, b"")
         later = self.root / "later-profile/plugins/cache/example-context" / COMPANY / version["version"]
         self.assertEqual((clone / ".codex/agents" / role).read_text(),
                          stamped((later / "shared/codex/roles" / role).read_text()))
-        # The first-push gate can authorize a catalog-only preparation commit.
-        # It cannot silently include worker changes that were never reviewed.
+        # Publication acts on the prepared branch even if the vendor released another build.
         self.cmd(sys.executable, SCRIPTS / "context_repo_git.py", "init", self.kb)
-        late = self.cmd(sys.executable, SCRIPTS / "context_repo_git.py", "remote", self.kb,
-                        self.url, check=False)
-        self.assertNotEqual(late.returncode, 0)
-        self.assertIn("Committed workers differ", late.stderr)
+        before = self.git("rev-parse", "HEAD", cwd=self.kb).stdout
+        remote = self.root / "empty.git"
+        self.git("init", "--bare", "-q", remote)
+        self.cmd(sys.executable, SCRIPTS / "context_repo_git.py", "remote", self.kb, remote.as_uri())
+        self.assertEqual(before, self.git("rev-parse", "HEAD", cwd=self.kb).stdout)
 
     def test_upstream_version_upgrade(self):
         self.wire("--url",self.url,"--commit",self.team)

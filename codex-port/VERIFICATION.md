@@ -1,5 +1,10 @@
 # TSH Agentic Collections on Codex
 
+**3 December 2026 fidelity retest.** The installed Product Management package `0.6.0+codex.ee42e5b100cd2105` completed a fresh real-model workshop against local Jira. Keep local produced zero writes. A new ACME approval created one epic and one linked story. Both were read back, the first archive command succeeded, and 29 links and anchors passed. A read-only reference-check error before Gate 0 required continuation of the same thread. [Release receipt](evidence/fidelity-workshop.json)
+
+The dated results below describe earlier builds. The current port prepares offline company files at N2, publishes the existing branch at P, and provides a project-owned worker listener and discipline-local question adapters. Earlier first-push and raw-toggle observations are historical. See the current [port guide](README.md) for operation.
+
+
 **Verified on 3 December 2026.** The collection is scoped to the standalone Codex repository. The business-analysis workshop completed with all five human approvals against local Jira. A separate dictionary session exercised D1, D2 and D3. The release routing run passed all 90 upstream cases and all 247 individual graders. The evidence supports using these workflows in an interactive Codex project. It does not establish 100% Claude Code parity.
 
 The reference is TSH commit `c6abe8ec81c7e538263425d616d98f66bee65c70`. The historical port was developed on `codex/tsh-port`. The standalone distribution carries that history on `main` and includes its prebuilt packages. The upstream workflow sources, approval rules and MIT license match the tested port revision `37309eb`. The distribution has its own entry-point README and GitHub release checks. The tested executable was Codex CLI `0.173.0-alpha.4.1` bundled with the ChatGPT desktop app. The live-model sessions used GPT‑6.2 Sol with xhigh reasoning. The [original audit](AUDIT.md) describes the installation before remediation. [Pinned upstream source](https://github.com/TheSoftwareHouse/agentic-collections/tree/c6abe8ec81c7e538263425d616d98f66bee65c70)

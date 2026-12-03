@@ -13,7 +13,7 @@ codex plugin marketplace add .
 python3 codex-port/plugin.py enable tsh-product-testing --project "/path/to/project"
 ```
 
-Register the marketplace once per distribution. Start a fresh chat in the target project after changing plugin state. If you update the package or change its native Codex switch directly, run `python3 codex-port/plugin.py sync tsh-product-testing --project "/path/to/project"` from the distribution root first.
+Register the marketplace once per distribution. Start a fresh chat in the target project after changing plugin state. For a plugin with workers, trust the project’s TSH role synchronization hook. After a native toggle or update it refreshes the workers and asks you to reopen the chat if the role list changed. You can also run `python3 codex-port/plugin.py sync tsh-product-testing --project "/path/to/project"` before opening the chat.
 
 ## Skills
 
@@ -27,5 +27,9 @@ Use the qualified name in a Codex chat.
 The owning workflow dispatches these native Codex roles.
 
 - `tsh-product-testing--e2e-engineer`
+
+## Bundled MCP servers
+
+`tsh-product-testing-questions`.
 
 [Original TSH guide for Claude Code](UPSTREAM-README.md) · [TSH release history](CHANGELOG.md)

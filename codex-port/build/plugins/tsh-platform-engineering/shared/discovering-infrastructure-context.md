@@ -83,7 +83,7 @@ When no infrastructure exists, gather three answers before proposing anything, u
 - **Primary workload?** serverless / containers / Kubernetes / VMs
 - **Expected scale?** small / medium / large
 
-Do not select a stack silently. If the user declines to answer, default to
+Do not select a stack silently. If the person explicitly declines in an interactive session, default to
 **managed containers** — the lowest-complexity production-ready option — and state
 that this was a default, not a decision.
 
@@ -92,5 +92,7 @@ that this was a default, not a decision.
 Before implementing, state the platform, dialect, cloud, pinned versions, and any
 project convention that overrides a plugin default. If discovery turned up nothing
 for a category, say so rather than assuming the plugin default silently applies.
+
+A headless client may decline automatically. An unavailable or cancelled form gives no discovery answer. The disclosed default is a planning proposal only.
 
 For each touched directory, read the applicable Codex project instructions from the root to that directory. In each directory use the first nonempty `AGENTS.override.md`, `AGENTS.md`, or configured fallback. Read the rule sources those files name for the touched paths. In an attached project also read the existing TSH pointer in `CLAUDE.md` or `CLAUDE.local.md` when locating its project-checks or knowledge-base records.

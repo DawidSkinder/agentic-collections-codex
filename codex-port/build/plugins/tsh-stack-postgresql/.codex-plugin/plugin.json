@@ -1,6 +1,6 @@
 {
   "name": "tsh-stack-postgresql",
-  "version": "0.2.0+codex.e929aea311f9c824",
+  "version": "0.2.0+codex.6cd9ce8e3727e8d5",
   "description": "TSH practices for PostgreSQL 14–18, whatever ORM sits on top: schema migrations that run against live traffic without blocking it, finding and fixing slow queries from pg_stat_statements and EXPLAIN plans, and table design with types and constraints that keep bad data out.",
   "author": {
     "name": "The Software House",

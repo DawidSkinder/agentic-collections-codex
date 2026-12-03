@@ -28,7 +28,8 @@ def main(arguments):
     policy = Path(__file__).resolve().parents[3] / "hooks/worker-roles.json"
     for role in sorted(json.loads(policy.read_text(encoding="utf-8"))):
         print(f"  .codex/agents/{role}.toml (when the company plugin is enabled)")
-    print("  .git/tsh-codex/ (private package cache for offline installation; excluded from the commit)")
+    print("  .codex/hooks.json and .codex/tsh/{role_lifecycle,plugin_roles,project_lock}.py (worker synchronization when enabled)")
+    print("  .agents/packages/tsh-product-management/ (released company plugin included in the first commit for offline setup when enabled)")
     print("  GUIDE.pdf (if a renderer is available)")
     sys.stdout.write(marker + summary)
     return 0

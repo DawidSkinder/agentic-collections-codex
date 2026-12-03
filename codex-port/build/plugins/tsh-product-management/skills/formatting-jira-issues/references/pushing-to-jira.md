@@ -106,7 +106,7 @@ python3 "$TSH_PLUGIN_ROOT/shared/codex/close_workshop.py" --workshop "<workshop-
 ```
 
 It archives the named BA artifacts, closes the live ledger, adjusts relative links
-and publishes the prepared baseline. Keep raw workshop inputs where they are. Verify
+and publishes the prepared baseline. Relay any protected-link diagnostics with the retained target in the handoff. Keep raw workshop inputs where they are. Verify
 the resulting archive, project roadmap links and baseline against the read-back.
 If local publication is interrupted, resume the same command with the same arguments.
 Do not repeat a Jira mutation to finish a local archive.

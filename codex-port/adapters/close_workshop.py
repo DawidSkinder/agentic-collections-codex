@@ -7,10 +7,16 @@ import os
 import re
 import shutil
 import tempfile
-from contextlib import contextmanager
+import sys
 from datetime import date
 from pathlib import Path
 from urllib.parse import quote, unquote, urlsplit
+
+if __package__:
+    from .project_lock import project_lock
+else:
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    from project_lock import project_lock
 
 ARTIFACTS = (
     ".gates.md",
@@ -34,34 +40,6 @@ LINK = re.compile(
 )
 
 
-@contextmanager
-def project_lock(project):
-    # The OS releases this lock if the process dies. Keep the stable lock inode outside the worktree.
-    token = hashlib.sha256(os.fsencode(project)).hexdigest()
-    directory = Path(tempfile.gettempdir()) / (
-        "tsh-closeout-" + str(getattr(os, "getuid", lambda: "user")())
-    )
-    directory.mkdir(mode=0o700, exist_ok=True)
-    if directory.is_symlink() or (
-        hasattr(os, "getuid") and directory.stat().st_uid != os.getuid()
-    ):
-        raise ValueError(f"Untrusted temporary lock directory: {directory}")
-    with (directory / token).open("a+b") as lock:
-        if os.name == "nt":
-            import msvcrt
-
-            if lock.tell() == 0:
-                lock.write(b"0")
-                lock.flush()
-            lock.seek(0)
-            msvcrt.locking(lock.fileno(), msvcrt.LK_NBLCK, 1)
-        else:
-            import fcntl
-
-            fcntl.flock(lock.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
-        yield
-
-
 def checked(root, path):
     if not path.is_relative_to(root) or path.resolve() != path:
         raise ValueError(f"Unexpected path or symlink: {path}")
@@ -72,7 +50,7 @@ def digest(path):
     return hashlib.sha256(path.read_bytes()).hexdigest() if path.exists() else None
 
 
-def relocated_links(content, old, new, moved, *, task_blocks=True):
+def relocated_links(content, old, new, moved, *, task_blocks=True, diagnostics=None, protected=None):
     if old.name == "jira-tasks.md" and task_blocks:
         blocks = re.split(r"(?m)(?=^###\s)", content)
         for i, block in enumerate(blocks):
@@ -84,8 +62,8 @@ def relocated_links(content, old, new, moved, *, task_blocks=True):
                 r"(?im)^\s*[*]{0,2}status[*]{0,2}\s*:[ \t*]*(?:done|cancelled|PO APPROVE)\b",
                 block,
             )
-            if not locked and not status:
-                blocks[i] = relocated_links(block, old, new, moved, task_blocks=False)
+            blocks[i] = relocated_links(block, old, new, moved, task_blocks=False,
+                                        diagnostics=diagnostics, protected=heading if locked or status else None)
         return "".join(blocks)
 
     def rewrite(match):
@@ -103,6 +81,10 @@ def relocated_links(content, old, new, moved, *, task_blocks=True):
         rel = Path(os.path.relpath(after, new.parent)).as_posix()
         path = quote(rel, safe="/-._~()") + ("/" if url.path.endswith("/") else "")
         result = url._replace(path=path).geturl()
+        if protected is not None:
+            if diagnostics is not None:
+                diagnostics.append(f"{protected} — {dest} points elsewhere after archiving. Original target from archive: {result}")
+            return match[0]
         return match["prefix"] + ("<" + result + ">" if enclosed else result)
 
     lines = []
@@ -208,12 +190,13 @@ def prepare(root, live, project, dest, state):
                     "after": hashlib.sha256(original).hexdigest(),
                 }
             )
+        diagnostics = []
         for old, new in list(moved.items()) + [
             (project / "roadmap.md", project / "roadmap.md")
         ]:
             if old.exists():
                 original = old.read_bytes()
-                text = relocated_links(original.decode("utf-8"), old, new, targets)
+                text = relocated_links(original.decode("utf-8"), old, new, targets, diagnostics=diagnostics)
                 write(new, text.encode(), original, old)
         write(
             baseline,
@@ -225,6 +208,7 @@ def prepare(root, live, project, dest, state):
             "destination": str(dest.relative_to(root)),
             "draft": digest(draft),
             "operations": operations,
+            "protected_links": diagnostics,
         }
         (stage / "plan.json").write_text(json.dumps(plan))
         stage.rename(state)
@@ -275,6 +259,8 @@ def publish(root, live, dest, state):
         if digest(draft) != plan["draft"]:
             raise ValueError(f"Baseline draft changed during closeout: {draft}")
         draft.unlink()
+    for warning in plan.get("protected_links", []):
+        print(f"Protected link in {dest / 'jira-tasks.md'}: {warning}")
     # Detach the finished transaction as a unit before disposing of scratch files.
     with tempfile.TemporaryDirectory(dir=state.parent, prefix=".tsh-finished-") as tmp:
         state.rename(Path(tmp) / "done")

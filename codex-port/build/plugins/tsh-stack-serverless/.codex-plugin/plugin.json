@@ -1,6 +1,6 @@
 {
   "name": "tsh-stack-serverless",
-  "version": "0.1.1+codex.a54f0960251f6533",
+  "version": "0.1.1+codex.36fb7ca6f592301d",
   "description": "TSH practices for AWS Lambda services on OSLS: which libraries we use and which we avoid, how a serverless project is structured, TypeScript and bundler configuration for a Lambda runtime, handler implementation with middleware, event validation and structured logging, and the service definition itself — least-privilege IAM, reserved concurrency, secrets resolved at runtime, Step Functions task rules, and checks over the packaged CloudFormation template. No bootstrap and no example project: the practices are what make a service come out TSH-shaped.",
   "author": {
     "name": "The Software House",
@@ -9,5 +9,6 @@
   "license": "MIT",
   "interface": {
     "displayName": "TSH Stack: Serverless"
-  }
+  },
+  "mcpServers": "./.mcp.json"
 }

@@ -1,6 +1,6 @@
 {
   "name": "tsh-product-engineering",
-  "version": "0.12.2+codex.9ef117395a3466ba",
+  "version": "0.12.2+codex.0dc71bf818c99815",
   "description": "Spec-driven feature implementation: committed plan files, delegated implementer subagents, a Figma-backed UI verification gate driven by Playwright-CLI capture, root-cause bug fixing guarded by a regression test, and TSH's structured pre-merge code review.",
   "author": {
     "name": "The Software House",
@@ -9,5 +9,6 @@
   "license": "MIT",
   "interface": {
     "displayName": "TSH Product Engineering"
-  }
+  },
+  "mcpServers": "./.mcp.json"
 }

@@ -1,0 +1,13 @@
+{
+  "mcpServers": {
+    "tsh-stack-serverless-questions": {
+      "command": "node",
+      "cwd": ".",
+      "args": [
+        "shared/ask-user.mjs",
+        "--workflow-only"
+      ],
+      "tool_timeout_sec": 86400
+    }
+  }
+}

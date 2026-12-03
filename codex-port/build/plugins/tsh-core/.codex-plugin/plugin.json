@@ -1,6 +1,6 @@
 {
   "name": "tsh-core",
-  "version": "0.14.0+codex.cd99917a796a5755",
+  "version": "0.14.0+codex.4eea9435b1124379",
   "description": "What every TSH teammate needs regardless of discipline or stack: safe Git worktree lifecycle management, the house standard for writing technical documents, authoring Claude Code extensions, Codex project instructions, the decision-record format and lifecycle, a one-command project setup that wires them all together, and three bundled MCP servers: Atlassian for Jira, Confluence and Bitbucket Cloud, Figma for design context, and Context7 for library documentation.",
   "author": {
     "name": "The Software House",

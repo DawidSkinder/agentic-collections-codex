@@ -9,10 +9,11 @@ import sys
 import tempfile
 import threading
 import unittest
+from unittest.mock import patch
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import plugin
-from adapters.plugin_roles import apply_roles, plan_roles, role_files
+from adapters.plugin_roles import HEADER, apply_roles, plan_roles, role_files, stamped
 
 PORT = Path(__file__).resolve().parent
 sys.path.insert(0, str(PORT / "tests"))
@@ -68,6 +69,20 @@ class LifecycleTests(unittest.TestCase):
             self.assertFalse(first.exists())
             self.assertEqual(second.read_text(), "changed externally")
 
+    def test_private_listener_preserves_a_worker_later_tracked_by_client(self):
+        from adapters import role_lifecycle
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp).resolve()
+            subprocess.run(["git", "init", "-q", root], check=True)
+            apply_roles(plan_roles(root, PACKAGE, True))
+            role = next((root / ".codex/agents").glob("*.toml"))
+            subprocess.run(["git", "add", str(role)], cwd=root, check=True)
+            before = role.read_bytes()
+            with patch.object(role_lifecycle, "inventory", return_value={}), self.assertRaisesRegex(ValueError, "Client-local"):
+                role_lifecycle.reconcile(root, ["local:" + PM])
+            self.assertEqual(role.read_bytes(), before)
+            self.assertEqual(len(list((root / ".codex/agents").glob("*.toml"))), 7)
+
     def test_native_startup_loads_the_distribution_instructions(self):
         if not NATIVE:
             self.skipTest("use --native to check the installed CLI")
@@ -91,7 +106,7 @@ class LifecycleTests(unittest.TestCase):
         if not NATIVE:
             self.skipTest("Pass --native to exercise the installed Codex CLI")
         with tempfile.TemporaryDirectory() as temp:
-            check_native(Path(temp).resolve())
+            check_native(Path(temp).resolve(), "tsh-product-engineering", 9)
 
 
 def agent_type_fields(value):
@@ -128,13 +143,13 @@ class InventoryProvider(BaseHTTPRequestHandler):
         self.wfile.write(data)
 
 
-def check_native(root):
+def check_native(root, owner, skill_count):
     repo = root / "consumer"
     subprocess.run(["git", "init", "-q", str(repo)], check=True)
     profile, env = profile_env(root)
     catalog = bundled_model_catalog(profile, env)
     names = [e["name"] for e in json.loads((PORT.parent / ".agents/plugins/marketplace.json").read_text())["plugins"]]
-    owners = {f.stem for f in role_files(PACKAGE)}
+    owners = {f.stem for f in role_files(PORT / "build/plugins" / owner)}
     with ThreadingHTTPServer(("127.0.0.1", 0), InventoryProvider) as server:
         (profile / "config.toml").write_text(
             f'model={json.dumps(MODEL)}\nmodel_provider="fixture"\nmodel_catalog_json={json.dumps(str(catalog))}\n'
@@ -145,23 +160,54 @@ def check_native(root):
         worker = threading.Thread(target=server.serve_forever, daemon=True)
         worker.start()
         try:
-            register(profile, env, [PM], root)
+            register(profile, env, [owner], root)
             configure_plugins(repo, [], names)
-            for action, expected in [("sync", False), ("enable", True), ("disable", False), ("enable", True)]:
-                subprocess.run([sys.executable, "-B", PORT / "plugin.py", action, PM + "@" + MARKET, "--project", repo],
-                               env=env, check=True, stdout=subprocess.PIPE)
+            for action, expected in [("sync", False), ("enable", True), ("raw disable", False),
+                                     ("raw enable", True), ("raw upgrade", True), ("disable", False), ("enable", True)]:
+                if action.startswith("raw"):
+                    config = repo / ".codex/config.toml"
+                    if action == "raw upgrade":
+                        # Reproduce the first launch after the native package advances beyond the managed role.
+                        role = next((repo / ".codex/agents").glob("*.toml"))
+                        current = role.read_text()
+                        body = current.split("\n", 2)[2].replace('description = "', 'description = "Superseded release. ', 1)
+                        role.write_text(stamped(HEADER + body))
+                    else:
+                        config.write_text(plugin.set_enabled(config.read_text(), owner + "@" + MARKET, expected))
+                    # The project-owned listener survives a raw toggle. Trust only that listener in this fixture.
+                    c = Client(repo, env, root / "rpc.log")
+                    with c.proc.stdin, c.proc.stdout, contextlib.closing(c):
+                        rows = c.call("hooks/list", {"cwds":[str(repo)]})["data"][0]["hooks"]
+                        listeners = [h for h in rows if "role_lifecycle.py" in h["command"]]
+                        assert len(listeners) == 1, rows
+                        hook = listeners[0]
+                        edits = [{"keyPath": "hooks.state." + json.dumps(hook["key"]) + "." + field,
+                                  "mergeStrategy": "replace", "value": value}
+                                 for field, value in zip(["trusted_hash", "trusted_content_hash"], hook["currentHash"].split("/"))]
+                        c.call("config/batchWrite", {"edits": edits, "reloadUserConfig": False})
+                    server.fields = None
+                    stopped = subprocess.run(["codex", "exec", "--ephemeral", "--json", "--sandbox", "read-only", "Inventory test."],
+                                             cwd=repo, env=env, stdin=subprocess.DEVNULL, capture_output=True, timeout=60)
+                    assert server.fields is None, (action, stopped.stdout.decode()[-1800:], stopped.stderr.decode()[-800:])
+                    assert {p.stem for p in (repo / ".codex/agents").glob("*.toml")} == (owners if expected else set()), stopped.stdout
+                else:
+                    subprocess.run([sys.executable, "-B", PORT / "plugin.py", action, owner + "@" + MARKET, "--project", repo],
+                                   env=env, check=True, stdout=subprocess.PIPE)
+                if action == "raw upgrade":
+                    assert role.read_text() == current
                 client = Client(repo, env, root / "rpc.log")
                 with client.proc.stdin, client.proc.stdout, contextlib.closing(client):
                     skills = client.call("skills/list", {"cwds": [str(repo)], "forceReload": True})["data"][0]["skills"]
-                visible = {s["name"] for s in skills if s.get("pluginId") == PM + "@" + MARKET}
+                visible = {s["name"] for s in skills if s.get("pluginId") == owner + "@" + MARKET}
                 subprocess.run(["codex", "exec", "--ephemeral", "--json", "--sandbox", "read-only", "Inventory test."],
                                cwd=repo, env=env, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
                                stderr=subprocess.PIPE, timeout=45, check=True)
                 schema = json.dumps(server.fields)
+                assert "Superseded release." not in schema
                 advertised = {role for role in owners if role in schema}
-                assert len(visible) == (16 if expected else 0), visible
+                assert len(visible) == (skill_count if expected else 0), visible
                 assert advertised == (owners if expected else set()), advertised
-                print(f"{action} {PM}: {len(visible)} skills, {len(advertised)} native workers")
+                print(f"{action} {owner}: {len(visible)} skills, {len(advertised)} native workers")
         finally:
             server.shutdown()
             worker.join()

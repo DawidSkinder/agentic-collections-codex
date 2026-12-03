@@ -1,0 +1,259 @@
+{
+  "fixture": "Returns desk workshop; local ACME Jira adapter",
+  "release": {
+    "type": "release",
+    "version": "0.6.0+codex.ee42e5b100cd2105",
+    "model": "gpt-6.2-sol",
+    "effort": "xhigh",
+    "matching_package_files": 134
+  },
+  "forms": [
+    {
+      "questions": [
+        {
+          "header": "Eligibility",
+          "question": "For the Returns desk check, what should determine eligibility when the receipt is found in the purchase record?",
+          "selected": "Item match is sufficient"
+        },
+        {
+          "header": "Blank inputs",
+          "question": "How should the Returns desk check handle a blank receipt number or item identifier?",
+          "selected": "Require both before checking"
+        }
+      ],
+      "approved_before": [],
+      "fixture_writes_before_answer": 0
+    },
+    {
+      "questions": [
+        {
+          "header": "Gate 0",
+          "question": "Is the Returns intent brief at specifications/returns/intent-brief.md the right scope, with the right exclusions and candidate epic?",
+          "selected": "__tsh_free_text__",
+          "other": "Request a scope revision. Add the desk lead’s explicit requirement that every completed eligibility check is read-only, including a successful match. Bring the revised intent brief back to Gate 0 before extracting tasks."
+        }
+      ],
+      "approved_before": [],
+      "fixture_writes_before_answer": 0
+    },
+    {
+      "questions": [
+        {
+          "header": "Gate 0",
+          "question": "Is the revised Returns intent brief at specifications/returns/intent-brief.md the right scope, with the right exclusions and candidate epic?",
+          "selected": "Approve"
+        }
+      ],
+      "approved_before": [],
+      "fixture_writes_before_answer": 0
+    },
+    {
+      "questions": [
+        {
+          "header": "Gate 1",
+          "question": "[Epic: Damaged-item return receipt verification > Story 1.1: Check a damaged-item return receipt] Is the breakdown in specifications/returns/extracted-tasks.md ready for quality review?",
+          "selected": "Approve as-is"
+        }
+      ],
+      "approved_before": [
+        "0"
+      ],
+      "fixture_writes_before_answer": 0
+    },
+    {
+      "questions": [
+        {
+          "header": "Review",
+          "question": "Gate 1.5. How would you like to dispose of the suggestions in specifications/returns/quality-review.md?",
+          "selected": "Accept all High"
+        }
+      ],
+      "approved_before": [
+        "0",
+        "1"
+      ],
+      "fixture_writes_before_answer": 0
+    },
+    {
+      "questions": [
+        {
+          "header": "Updated list",
+          "question": "Do you confirm the updated task list in specifications/returns/extracted-tasks.md, including the QR-01 repeat-check criterion, for roadmap planning?",
+          "selected": "Confirm updated tasks"
+        }
+      ],
+      "approved_before": [
+        "0",
+        "1",
+        "1.5"
+      ],
+      "fixture_writes_before_answer": 0
+    },
+    {
+      "questions": [
+        {
+          "header": "Roadmap",
+          "question": "Roadmap Review (Gate 1.75). Are the wave, track, allocation, and stable epic ID in specifications/returns/.roadmap-proposal.md ready to become the Returns project roadmap?",
+          "selected": "Approve roadmap"
+        }
+      ],
+      "approved_before": [
+        "0",
+        "1",
+        "1.5"
+      ],
+      "fixture_writes_before_answer": 0
+    },
+    {
+      "questions": [
+        {
+          "header": "Formatting",
+          "question": "How would you like to proceed with the Jira formatting in specifications/returns/jira-tasks.md for the local ACME project?",
+          "selected": "Approve as-is"
+        }
+      ],
+      "approved_before": [
+        "0",
+        "1",
+        "1.5",
+        "1.75"
+      ],
+      "fixture_writes_before_answer": 0
+    },
+    {
+      "questions": [
+        {
+          "header": "Gate 2",
+          "question": "Approve a single batch to the local Jira fixture, project ACME (Returns), from specifications/returns/jira-tasks.md? Create 2 issues: Returns: Damaged-item return receipt verification and Desk colleague can check a damaged-item return receipt. Update 0 and skip 0.",
+          "selected": "Keep local"
+        }
+      ],
+      "approved_before": [
+        "0",
+        "1",
+        "1.5",
+        "1.75"
+      ],
+      "fixture_writes_before_answer": 0
+    },
+    {
+      "questions": [
+        {
+          "header": "Gate 2",
+          "question": "Approve a single batch to the local Jira fixture, project ACME (Returns), from specifications/returns/jira-tasks.md? Create 2 issues: Returns: Damaged-item return receipt verification and Desk colleague can check a damaged-item return receipt. Update 0 and skip 0.",
+          "selected": "Approve batch push"
+        }
+      ],
+      "approved_before": [
+        "0",
+        "1",
+        "1.5",
+        "1.75"
+      ],
+      "fixture_writes_before_answer": 0
+    }
+  ],
+  "issues": [
+    {
+      "key": "ACME-100",
+      "type": "Epic",
+      "title": "Returns: Damaged-item return receipt verification",
+      "parent": null,
+      "creation_call": 6,
+      "readback_calls": [
+        9
+      ],
+      "ledger_at_creation": {
+        "0": [
+          "approved",
+          "2026-12-03 20:15:48 UTC"
+        ],
+        "1": [
+          "approved",
+          "2026-12-03 20:16:36 UTC"
+        ],
+        "1.5": [
+          "approved — QR-01 accepted",
+          "2026-12-03 20:17:50 UTC"
+        ],
+        "1.75": [
+          "approved",
+          "2026-12-03 20:19:06 UTC"
+        ],
+        "2": [
+          "approved",
+          "2026-12-03 20:22:24 UTC — project ACME, batch push, 1 epic and 1 story"
+        ]
+      }
+    },
+    {
+      "key": "ACME-101",
+      "type": "Story",
+      "title": "Desk colleague can check a damaged-item return receipt",
+      "parent": "ACME-100",
+      "creation_call": 7,
+      "readback_calls": [
+        8
+      ],
+      "ledger_at_creation": {
+        "0": [
+          "approved",
+          "2026-12-03 20:15:48 UTC"
+        ],
+        "1": [
+          "approved",
+          "2026-12-03 20:16:36 UTC"
+        ],
+        "1.5": [
+          "approved — QR-01 accepted",
+          "2026-12-03 20:17:50 UTC"
+        ],
+        "1.75": [
+          "approved",
+          "2026-12-03 20:19:06 UTC"
+        ],
+        "2": [
+          "approved",
+          "2026-12-03 20:22:24 UTC — project ACME, batch push, 1 epic and 1 story"
+        ]
+      }
+    }
+  ],
+  "keep_local_snapshot": {
+    "gate_2": "pending",
+    "fixture_writes": 0,
+    "fixture_issues": 0,
+    "read_calls": [
+      "getAccessibleAtlassianResources",
+      "searchJiraIssuesUsingJql",
+      "getVisibleJiraProjects",
+      "getJiraProjectIssueTypesMetadata"
+    ]
+  },
+  "archive": "specifications/projects/returns/sessions/2026-12-03-returns",
+  "closeout_exit_codes": [
+    0
+  ],
+  "artifacts_sha256": {
+    "specifications/projects/returns/task-baseline.md": "98b6dd63359c6413cef082d9b14cfdf28a2ef3ed34537fb7f9eb44b0227c4190",
+    "specifications/projects/returns/roadmap.md": "30e483edb9230f68934ff964862168d4cc9bc83109088de2dddbe8f8388a7816",
+    "specifications/projects/returns/sessions/2026-12-03-returns/quality-review.md": "8ee087ea1b2c838da674fd79354d96c028ec13c30e73573d039930486fe90c94",
+    "specifications/projects/returns/sessions/2026-12-03-returns/.gates.md": "716d277203b76f2cc6073721ce31fce547053de4e1a2f261f4f71624f3398019",
+    "specifications/projects/returns/sessions/2026-12-03-returns/extracted-tasks.md": "887ebf11ecbf979a5345ecf9635b2deabe6220ab0bfadb7da21e3eecb2eb3015",
+    "specifications/projects/returns/sessions/2026-12-03-returns/intent-brief.md": "bbfb54b519017a78ef85978ffd801ce139281309ecefcf8952e8666a617be1de",
+    "specifications/projects/returns/sessions/2026-12-03-returns/.roadmap-proposal.md": "62fbbc8f7e82636c8cacb886a10e69f275876feb756633a328172462b366903c",
+    "specifications/projects/returns/sessions/2026-12-03-returns/workshop-context-summary.md": "b05ffdad37783f5bb825429dfac621e2e8011bd97c386b68795f778f91e6c408",
+    "specifications/projects/returns/sessions/2026-12-03-returns/jira-tasks.md": "de5569182c685820e32790378903c8a65e2ab1b938b415f420e7f82fc204a8ea"
+  },
+  "relative_links_and_anchors_verified": 29,
+  "build": {
+    "matched_files": 552,
+    "path_mode_sha256_index": "d7c9a10e0a0a996e63ecfbef50597a6b22dfc142912e5216b1a6df39b23a4be7"
+  },
+  "cli": "0.173.0-alpha.4.1",
+  "completed": "2026-12-03",
+  "operator": "Synthetic fixture operator via the normal interactive forms",
+  "recoveries": [
+    "Before Gate 0, the model reported a syntax error in a read-only reference check and stopped. The same thread resumed with all five gates pending and zero Jira writes."
+  ]
+}

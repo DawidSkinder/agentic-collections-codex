@@ -19,6 +19,18 @@
           }
         ]
       }
+    ],
+    "SessionStart": [
+      {
+        "matcher": "startup|resume|clear",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "root=$(git rev-parse --show-toplevel) && python3 -IB \"$root/.codex/tsh/role_lifecycle.py\" tsh-platform-engineering tsh-product-engineering tsh-product-management tsh-product-testing tsh-stack-php",
+            "timeout": 60
+          }
+        ]
+      }
     ]
   }
 }

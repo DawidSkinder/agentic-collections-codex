@@ -26,18 +26,18 @@ const tool = {
 };
 const setup = { M: ["Mode"], N1: ["Project", "Owner", "Layout", "Layers"],
   N2: ["Scaffold", "Repos", "Client", "Remote"], P: ["Push"], A1: ["URL"], A2: Array(4).fill("Client") };
-const attachmentFiles = "In a team repository, .claude/settings.json, the CLAUDE.md pointer, .agents/plugins/marketplace.json and .codex/config.toml go in your reviewed pull request. Read access may also use private .claude/settings.local.json. In client-local mode, .claude/settings.local.json, CLAUDE.local.md and .codex/config.toml stay private through local Git exclusions. An unpublished knowledge base uses local mode. If an offline installation needs a company package or legacy catalog cached locally, its files stay in private Git metadata.";
+const attachmentFiles = "In a team repository, .claude/settings.json, the CLAUDE.md pointer, .agents/plugins/marketplace.json and .codex/config.toml go in your reviewed pull request. Read access may also use private .claude/settings.local.json. In client-local mode, .claude/settings.local.json, CLAUDE.local.md and .codex/config.toml stay private through local Git exclusions. An unpublished knowledge base uses local mode. Client-only caches stay in private Git metadata.";
 
 function setupMessage({ group, questions }) {
   if (group === "P") {
-    return "Review the named branch and empty destination below. If the publication preview lists a local-only catalog to migrate, Push also authorizes the displayed catalog-only commit before the first push. Choosing to push yourself leaves both actions for you.";
+    return "Review the named branch and empty destination below. Push publishes the existing branch. Choosing to push yourself leaves publication to you.";
   }
   if (group !== "A2" && group !== "N2") return "Review and submit your answers to continue the TSH workflow.";
   const policies = JSON.parse(readFileSync(new URL("../hooks/worker-roles.json", import.meta.url), "utf8"));
   const roles = Object.keys(policies).sort().map(role => ".codex/agents/" + role + ".toml");
-  const workers = "When Product Management is enabled, these native worker files follow the selected repository ownership (private in client mode):\n" + roles.join("\n");
+  const workers = "When Product Management is enabled, the role listener (team .codex/hooks.json or client-local .codex/config.toml, with .codex/tsh/{role_lifecycle,plugin_roles,project_lock}.py) and these native worker files follow the selected repository ownership (private in client mode):\n" + roles.join("\n");
   if (group === "A2") return attachmentFiles + "\n\n" + workers;
-  const scaffold = "The knowledge base’s first local commit includes AGENTS.md, .agents/plugins/marketplace.json, .codex/config.toml and .claude/settings.json. GUIDE.pdf is included when rendered. Offline setup may cache the company package under private .git/tsh-codex/. Stop leaves the scaffold unwritten.";
+  const scaffold = "The knowledge base’s first local commit includes AGENTS.md, .agents/plugins/marketplace.json, .codex/config.toml and .claude/settings.json. GUIDE.pdf is included when rendered. When enabled without a distribution URL, the first commit also includes the released company package under .agents/packages/tsh-product-management/. Stop leaves the scaffold unwritten.";
   const wiring = questions.some(q => q.header === "Repos" || q.header === "Client") ? "\n\n" + attachmentFiles : "";
   return scaffold + wiring + "\n\n" + workers;
 }
@@ -49,7 +49,7 @@ function form(args) {
   const { questions, group } = args;
   if (Object.keys(args).some(k => !["questions", "group"].includes(k)) ||
       !Array.isArray(questions) || !questions.length || questions.length > 4) throw Error("Invalid question group.");
-  if (group !== undefined && !Object.hasOwn(setup, group)) throw Error("Unknown setup group.");
+  if (group !== undefined && (!tool.inputSchema.properties.group || !Object.hasOwn(setup, group))) throw Error("Unknown setup group.");
   const properties = {}, required = [];
   let previous = -1;
   for (const [i, q] of questions.entries()) {
@@ -96,6 +96,9 @@ function answers(questions, schema, response) {
   }) };
 }
 
+if (process.argv.includes("--workflow-only")) {
+  delete tool.inputSchema.properties.group;
+}
 let clientForms = false, sequence = 0;
 const pending = new Map();
 const send = msg => process.stdout.write(JSON.stringify({ jsonrpc: "2.0", ...msg }) + "\n");

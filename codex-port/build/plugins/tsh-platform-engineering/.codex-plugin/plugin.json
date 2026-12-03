@@ -1,6 +1,6 @@
 {
   "name": "tsh-platform-engineering",
-  "version": "0.2.3+codex.71b67d34c281a369",
+  "version": "0.2.3+codex.f2ebba4acde39d08",
   "description": "Infrastructure, CI/CD and deployment the TSH way: Terraform modules, pipelines with OIDC and plan gates, production-shaped Kubernetes workloads, observability with SLOs, secrets management, and evidence-based cloud cost audits.",
   "author": {
     "name": "The Software House",
@@ -9,5 +9,6 @@
   "license": "MIT",
   "interface": {
     "displayName": "TSH Platform Engineering"
-  }
+  },
+  "mcpServers": "./.mcp.json"
 }

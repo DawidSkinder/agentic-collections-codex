@@ -59,7 +59,7 @@ def prepare(context, *, check):
             remote = (source.get("source") == "git-subdir"
                       and path == "codex-port/build/plugins/tsh-product-management"
                       and (urlsplit(url).scheme in {"https", "ssh"} or url.startswith("git@")))
-            if remote or offline:
+            if remote or offline or source == {"source": "local", "path": "./.agents/packages/tsh-product-management"}:
                 existing["plugins"].remove(company[0])
         if existing != catalog:
             raise ValueError(f"{target}: existing Codex catalog differs, left untouched")

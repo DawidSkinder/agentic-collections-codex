@@ -24,7 +24,7 @@ codex mcp add figma-desktop --url http://127.0.0.1:3845/mcp
 The context-maintenance skills use Codex project instructions. The extension-authoring skill keeps its original purpose of creating Claude Code extensions.""",
     "tsh-product-engineering": """## UI verification
 
-For a Figma-backed review, enable the core package and sign in to its Figma server. The capture workflow uses the Playwright CLI and the UI reviewer owns the verification decision.""",
+For a Figma-backed review, enable the core package and sign in to its Figma server. Engineering supplies the complete URL, locale, authentication and design-conflict form in one round. The capture workflow uses the Playwright CLI and the UI reviewer owns the verification decision.""",
     "tsh-stack-aws": """## AWS documentation
 
 The bundled read-only documentation server requires `uvx` on your PATH. Access to live AWS resources, when the workflow calls for it, uses the operator's own credentials.""",
@@ -48,7 +48,7 @@ codex plugin marketplace add .
 python3 codex-port/plugin.py enable {name} --project "/path/to/project"
 ```
 
-Register the marketplace once per distribution. Start a fresh chat in the target project after changing plugin state. If you update the package or change its native Codex switch directly, run `python3 codex-port/plugin.py sync {name} --project "/path/to/project"` from the distribution root first.""")
+Register the marketplace once per distribution. Start a fresh chat in the target project after changing plugin state. For a plugin with workers, trust the project’s TSH role synchronization hook. After a native toggle or update it refreshes the workers and asks you to reopen the chat if the role list changed. You can also run `python3 codex-port/plugin.py sync {name} --project "/path/to/project"` before opening the chat.""")
     if name in USAGE:
         sections.append(USAGE[name])
 

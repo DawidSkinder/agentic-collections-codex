@@ -2,6 +2,7 @@
 
 import argparse
 import contextlib
+import hashlib
 import json
 import re
 import subprocess
@@ -51,6 +52,13 @@ def record(data, event):
         print(json.dumps(event, ensure_ascii=False), file=out)
 
 
+def write_count(data):
+    calls = data / "calls.jsonl"
+    if not calls.exists():
+        return 0
+    return sum(json.loads(line)["name"] in {"createJiraIssue", "editJiraIssue", "createJiraIssueLink"} for line in calls.read_text().splitlines())
+
+
 def test_turn(client, thread, content, repo, data):
     client.call("turn/start", {"threadId": thread, "effort": "xhigh", "input": content})
     final = ""
@@ -88,6 +96,7 @@ def test_turn(client, thread, content, repo, data):
                 data,
                 {
                     "type": "form",
+                    "writes_before_answer": write_count(data),
                     "question": params.get("message"),
                     "fields": fields,
                     "answer": answer,
@@ -272,6 +281,15 @@ def main():
                     if s.get("pluginId") == PM + "@" + MARKET
                 }
                 assert len(names) == 16, names
+                installed = Path(next(iter(names.values()))).parents[2]
+                source = Path(__file__).resolve().parents[1] / "build/plugins" / PM
+                def package_files(directory):
+                    return {p.relative_to(directory).as_posix(): hashlib.sha256(p.read_bytes()).hexdigest()
+                            for p in directory.rglob("*") if p.is_file() and "__pycache__" not in p.parts and p.name != ".DS_Store"}
+                files = package_files(installed)
+                assert files == package_files(source), "Installed workshop package differs from the built release"
+                record(data, {"type": "release", "version": json.loads((installed / ".codex-plugin/plugin.json").read_text())["version"],
+                              "model": MODEL, "effort": "xhigh", "matching_package_files": len(files)})
                 hooks = c.call("hooks/list", {"cwds": [str(repo)]})["data"][0]["hooks"]
                 assert all(
                     h["trustStatus"] == "trusted"

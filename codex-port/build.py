@@ -24,9 +24,9 @@ ROLE_NAME = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
 
 HOST = """## Codex execution
 
-- Read the inputs from the current request. Treat `$plugin:skill` references as Codex skills. Read the indicated skill's complete instructions and relevant references before applying its procedure. For an implicit-only internal contract, load it from its owning role or workflow.
-- Use the session's file readers, search, patch, shell and plan tools for the equivalent upstream tools. Whenever the upstream workflow calls for the Codex user-input tool, submit exactly its original group of questions, headers, choices, descriptions and selection modes. Use the local `tsh-questions` server's `ask_user` tool whenever available, including for single workshop gates. In project setup pass the fixed group ID. Supply the offered choices only, since the form provides Other. Use accepted answers only. A refusal, cancellation or unavailable complete form stops the dependent action. When the adapter is absent, use a native structured question tool only if it represents the complete group. Never split groups, infer consent, or substitute a prose question.
-- Dispatch a named TSH worker with its `<tsh-plugin>--<worker>` role and `fork_turns="none"`. The assignment is the worker's entire conversation context. Include the inputs TSH requires. Keep the main session's ownership, explicit delegation approvals, independent checks and merge order. Use the user's approved model and reasoning effort. Before dispatching a restricted role, verify its owning worker hook is trusted and active (the project hook for the repository's change reviewer). If the fresh context, role or required boundary is unavailable, stop that delegation. Use an in-chat path only where TSH permits one.
+- Read the inputs from the current request. Treat `$plugin:skill` references as Codex skills. Read the indicated skill's complete instructions and relevant references before applying its procedure.
+- Use the session's file readers, search, patch, shell and plan tools for the equivalent upstream tools. Whenever the upstream workflow calls for the Codex user-input tool, submit exactly its original group of questions, headers, choices, descriptions and selection modes. Use the local `tsh-questions` server's `ask_user` tool whenever available, including for single workshop gates. In project setup pass the fixed group ID. Supply the offered choices only, since the form provides Other. Use submitted answers for approvals. A decline grants no approval. For advisory discovery, follow the original workflow’s explicit declined-answer branch, if it has one. Cancellation or an unavailable complete form leaves the dependent step pending. When the adapter is absent, use a native structured question tool only if it represents the complete group. Never split groups, infer consent, or substitute a prose question.
+- Dispatch a named TSH worker with its `<tsh-plugin>--<worker>` role and `fork_turns="none"`. The assignment is the worker's entire conversation context. Include the inputs TSH requires. Keep the main session's ownership, explicit delegation approvals, independent checks and merge order. Use the user's approved model and reasoning effort. Dispatch only when its plugin appears in this session’s enabled skill catalog and the project role matches the installed package. If stale, synchronize and reopen the project. Before dispatching a restricted role, verify its owning worker hook is trusted and active (the project hook for the repository's change reviewer). If the fresh context, role or required boundary is unavailable, stop that delegation. Use an in-chat path only where TSH permits one.
 - If an example uses `$TSH_PLUGIN_ROOT` or `$TSH_SKILL_DIR`, set those variables in the same shell call from the loaded `SKILL.md` path. The skill directory contains `SKILL.md`; its grandparent is the plugin root. `$TSH_PROJECT_ROOT` is the current project's root. Resolve paths before running commands and quote them.
 """
 
@@ -40,7 +40,7 @@ ROUTING_SCOPE = {
     "implementing-ci-cd-pipelines": "Owns release strategy in the delivery workflow: rollout stages, traffic promotion, health thresholds and rollback. Select this skill alone for a pipeline change that deploys to an existing cluster. Add a Kubernetes or telemetry skill only for separately requested changes to those artifacts.",
     "deploying-to-kubernetes": "Owns Kubernetes workload definitions, charts, scaling and cluster troubleshooting. For rollout or promotion logic in a delivery workflow, select implementing-ci-cd-pipelines. A cluster, workload or deployment command named as the destination does not itself request a manifest change.",
     "writing-technical-documents": "Select for document authoring or prose revision. Recording or superseding a decision belongs to managing-decision-records, which owns its lifecycle and format.",
-    "orchestrating-feature-implementation": "Select for delivery orchestration. A presentation-only change in one file using a field already supplied to the UI falls under TSH's trivial-change exception.",
+    "orchestrating-feature-implementation": "Select for delivery orchestration. A one-file presentation change using an existing field may proceed planless only when it is genuinely trivial, with no design decision and no schema change.",
     "configuring-typescript-for-serverless": "Select for a TypeScript configuration, runtime or bundling decision in a Lambda service. Function events and IAM configuration belong to configuring-serverless-service.",
 }
 
@@ -115,13 +115,16 @@ def host_text(text, relative):
     if relative.parts[:2] in {("skills", "init"), ("skills", "managing-claude-context")} and "references" in relative.parts:
         # These guides describe host-specific loading, discovery and commands.
         return (PORT / "overlays/tsh-core" / Path(*relative.parts[1:])).read_text(encoding="utf-8")
+    if relative.as_posix() == "shared/discovering-infrastructure-context.md":
+        text = text.replace("If the user declines to answer,", "If the person explicitly declines in an interactive session,")
+        text += "\nA headless client may decline automatically. An unavailable or cancelled form gives no discovery answer. The disclosed default is a planning proposal only.\n"
     text = engineering_context(text, relative)
     if "initializing-project-context" in relative.parts:
         text = text.replace("wire_repos.py", "wire_codex.py")
     if relative.as_posix() == "skills/initializing-project-context/references/installation-mechanics.md":
-        text = text.replace("git remote add origin <URL>\ngit push -u origin main",
-                            'python3 "${TSH_SKILL_DIR}/scripts/context_repo_git.py" remote "<CONTEXT_DIR>" <URL>\n'
-                            'python3 "${TSH_SKILL_DIR}/scripts/context_repo_git.py" first-push "<CONTEXT_DIR>" --yes')
+        text = text.replace("git remote add origin <URL>", "git remote get-url origin >/dev/null 2>&1 || git remote add origin <URL>")
+        text = text.replace("git push -u origin main", 'test "$(git config --get remote.origin.url)" = <URL> && git push -u origin "refs/heads/<branch>:refs/heads/<branch>"')
+        text = text.replace("When the person keeps the push for themselves, print exactly:", "Print the following with the actual shell-quoted directory, validated URL and branch substituted. When the destination is already configured, verify origin still matches it before printing the push. If it differs, stop. Leave execution to the person:")
     if relative.as_posix() == "skills/initializing-project-context/references/question-contract.md":
         text = text.replace("May the team commit Claude Code configuration", "May the team commit Claude Code and Codex configuration")
         text = text.replace(
@@ -142,13 +145,6 @@ def host_text(text, relative):
         text = text.replace(
             "local mode: `settings.local.json` and `CLAUDE.local.md`, ignored by git",
             "local mode: `.claude/settings.local.json`, `CLAUDE.local.md` and `.codex/config.toml`, ignored via `.git/info/exclude`",
-        )
-        text = text.replace(
-            "Never asked without a reachable, empty remote.",
-            "Before this same P group, show the publication preflight result. If it identifies an offline Codex "
-            "catalog that needs a portable source, name the catalog file, the source, the catalog-only local commit "
-            "and the target branch and URL in the question. Choosing to push manually leaves these actions to the person. "
-            "Never asked without a reachable, empty remote.",
         )
     if relative.as_posix() == "skills/initializing-project-context/references/installation-mechanics.md":
         text = text.replace("write the two files listed, to commit in a pull request",
@@ -189,7 +185,7 @@ python3 "$TSH_PLUGIN_ROOT/shared/codex/close_workshop.py" --workshop "<workshop-
 ```
 
 It archives the named BA artifacts, closes the live ledger, adjusts relative links
-and publishes the prepared baseline. Keep raw workshop inputs where they are. Verify
+and publishes the prepared baseline. Relay any protected-link diagnostics with the retained target in the handoff. Keep raw workshop inputs where they are. Verify
 the resulting archive, project roadmap links and baseline against the read-back.
 If local publication is interrupted, resume the same command with the same arguments.
 Do not repeat a Jira mutation to finish a local archive.
@@ -230,11 +226,13 @@ def skill_text(source, target, relative):
 
     plugin = relative.parts[0]
     relative = Path(*relative.parts[1:])
-    host = HOST
+    host = HOST.replace("tsh-questions", question_server(plugin))
     if name in {"formatting-jira-issues", "orchestrating-business-analysis"}:
         host += "\n" + JIRA_WRITE
-    if heading_value(header, "user-invocable") == "false":
+    if name == "verifying-ui":
         host += "\n" + INTERNAL_ONLY
+    if name == "capturing-ui-evidence":
+        host += "\nWhen a user asks directly about collecting UI evidence or a capture blocker, apply this skill to answer. The UI reviewer owns verification verdicts.\n"
     if name == "verifying-ui":
         host = host.replace("including if this skill appears in Codex's selector", "as a bundled verification contract")
     if name in {"formatting-jira-issues", "orchestrating-business-analysis"}:
@@ -299,6 +297,8 @@ def agent_text(path, plugin, package=None):
     skills = re.search(r"^skills:\n((?:  - [^\n]+\n?)+)", header, re.M)
     preloads = re.findall(r"^  - (.+)$", skills[1], re.M) if skills else []
     restrictions = []
+    if plugin:
+        restrictions.append(f"Before taking the assignment, verify that {plugin} is present in this session’s enabled skill catalog. If absent or unverifiable, return immediately without performing the assignment. A project role file alone does not activate a plugin.")
     if tools:
         restrictions.append(f"Use only equivalents of these upstream tools: {tools}.")
     if denied:
@@ -343,6 +343,10 @@ def agent_text(path, plugin, package=None):
     if tools and "mcp" not in tools.lower():
         config += "\n[features]\napps = false\nrequest_permissions_tool = false\n"
     return full_name, config
+
+
+def question_server(plugin):
+    return "tsh-questions" if plugin == "tsh-product-management" else plugin + "-questions"
 
 
 def plugin_manifest(upstream):
@@ -393,11 +397,14 @@ def build_plugin(source, output, agents):
         (output / "shared/codex").mkdir(exist_ok=True)
         shutil.copy2(PORT / "adapters/close_workshop.py", output / "shared/codex/close_workshop.py")
         shutil.copy2(PORT / "adapters/write_worktree.py", output / "shared/codex/write_worktree.py")
+    if any("AskUserQuestion" in path.read_text() for path in source.rglob("*.md")):
+        (output / "shared").mkdir(exist_ok=True)
         shutil.copy2(PORT / "adapters/ask-user.mjs", output / "shared/ask-user.mjs")
         config_path = output / ".mcp.json"
         config = read_json(config_path) if config_path.is_file() else {"mcpServers": {}}
-        config["mcpServers"]["tsh-questions"] = {
-            "command": "node", "cwd": ".", "args": ["shared/ask-user.mjs"], "tool_timeout_sec": 86400,
+        config["mcpServers"][question_server(plugin)] = {
+            "command": "node", "cwd": ".", "args": ["shared/ask-user.mjs"] + (["--workflow-only"] if plugin != "tsh-product-management" else []),
+            "tool_timeout_sec": 86400,
         }
         json_file(config_path, config)
     if (output / ".mcp.json").is_file():
@@ -430,7 +437,8 @@ def build_plugin(source, output, agents):
         (roles / f"{name}.toml").write_text(config, encoding="utf-8")
     if plugin == "tsh-product-management":
         add_product_management_adapters(source, output)
-        shutil.copy2(PORT / "adapters/plugin_roles.py", output / "shared/codex/plugin_roles.py")
+        for script in ("plugin_roles.py", "role_lifecycle.py", "project_lock.py"):
+            shutil.copy2(PORT / "adapters" / script, output / "shared/codex" / script)
     if (source / "agents").is_dir():
         add_worker_hook(source, output)
 
@@ -441,6 +449,12 @@ def build_plugin(source, output, agents):
         if heading_value(header, "user-invocable") != "false":
             user_skills.append(path.parent.name)
     (output / "README.md").write_text(package_readme(output, manifest, user_skills), encoding="utf-8")
+
+    if plugin == "tsh-product-management":
+        # Only release files may enter a portable offline scaffold, never a user's cache additions.
+        files = {f.relative_to(output).as_posix(): hashlib.sha256(f.read_bytes()).hexdigest()
+                 for f in sorted(output.rglob("*")) if f.is_file() and f != output / ".codex-plugin/plugin.json"}
+        json_file(output / ".codex-plugin/offline-files.json", files)
 
     # Native local marketplaces reuse the installed tree when the version is the
     # same. Stamp the generated content so an adapter-only fix reaches Codex.
@@ -641,12 +655,15 @@ def install_agents(repository, plugins):
 
     # A release rebuild must also work offline, before Codex itself is installed.
     import tomllib
-    from adapters.plugin_roles import apply_roles, plan_roles, read_text
+    from adapters.plugin_roles import apply_roles, lifecycle_files, plan_roles, read_text
     settings = tomllib.loads((root / ".codex/config.toml").read_text()).get("plugins", {})
     changes = []
     for name in sorted(selected):
         record = settings.get(f"{name}@{MARKETPLACE}", {})
-        changes.extend(plan_roles(root, PORT / "build/plugins" / name, record.get("enabled") is True))
+        package = PORT / "build/plugins" / name
+        changes.extend(plan_roles(root, package, record.get("enabled") is True))
+        if any((package / "shared/codex/roles").glob("*.toml")):
+            apply_roles(lifecycle_files(root, name))
     if not plugins:
         name, reviewer = agent_text(ROOT / ".claude/agents/change-reviewer.md", "")
         dest = root / ".codex/agents" / f"{name}.toml"

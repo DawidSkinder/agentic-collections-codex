@@ -40,7 +40,7 @@ question only when `the arguments supplied in the current request` already answe
 | --- | --- | --- |
 | `Push` | Push `<branch>` of `<CONTEXT_DIR>` to the empty repository `<URL>` now? | `Push` — Publish it; from now on every change goes through branches and pull requests · `I'll push myself` — Print the command and leave it to you |
 
-Before this same P group, show the publication preflight result. If it identifies an offline Codex catalog that needs a portable source, name the catalog file, the source, the catalog-only local commit and the target branch and URL in the question. Choosing to push manually leaves these actions to the person. Never asked without a reachable, empty remote. Never assumed from an earlier answer.
+Never asked without a reachable, empty remote. Never assumed from an earlier answer.
 
 ## A1 — the project's URL
 

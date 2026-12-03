@@ -5,6 +5,7 @@ import json
 import os
 from pathlib import Path
 import re
+import subprocess
 import tempfile
 import tomllib
 
@@ -77,12 +78,16 @@ def read_text(path):
 
 def plan_roles(repo, package, enabled):
     plugin = json.loads((package / ".codex-plugin/plugin.json").read_text())["name"]
+    available = {path.name: read_text(path).replace("\r\n", "\n") for path in role_files(package)}
+    return plan_owned_roles(repo, plugin, available, enabled)
+
+
+def plan_owned_roles(repo, plugin, available, enabled):
     if not re.fullmatch(r"tsh-[a-z0-9-]+", plugin):
         raise ValueError(f"Unexpected TSH package {plugin!r}")
     destination = repo / ".codex/agents"
     if destination.resolve() != destination:
         raise ValueError(f"Refusing a symlink in {destination}")
-    available = {path.name: read_text(path).replace("\r\n", "\n") for path in role_files(package)}
     changes = []
     for name in sorted(set(available) | {f.name for f in destination.glob(plugin + "--*.toml")}):
         expected = available.get(name)
@@ -140,3 +145,58 @@ def apply_roles(changes):
         for rollback in reversed(applied):
             replace(*rollback)
         raise
+
+LIFECYCLE_SCRIPTS = ("role_lifecycle.py", "plugin_roles.py", "project_lock.py")
+HOOK_PREFIX = 'root=$(git rev-parse --show-toplevel) && python3 -IB "$root/.codex/tsh/role_lifecycle.py" '
+
+
+def lifecycle_files(repo, plugin, *, local=None):
+    """Attach the project-owned listener, which still runs when the plugin is disabled."""
+    if not re.fullmatch(r"tsh-[a-z0-9-]+", plugin):
+        raise ValueError("Unexpected plugin name")
+    changes = []
+    for script in LIFECYCLE_SCRIPTS:
+        path = repo / ".codex/tsh" / script
+        before = read_text(path)
+        # Reuse the ownership stamp so subsequent releases preserve local customizations.
+        after = stamped(HEADER + (Path(__file__).parent / script).read_text())
+        logical = before.replace("\r\n", "\n") if before is not None else None
+        if logical == after:
+            continue
+        if logical is not None:
+            marker, _, body = logical.removeprefix(HEADER).partition("\n")
+            if not logical.startswith(HEADER) or marker != STAMP + hashlib.sha256(body.encode()).hexdigest():
+                raise ValueError(f"Refusing to overwrite customized listener: {path}")
+        changes.append((path, before, after))
+    if local:
+        # Private attachments register the listener in their already ignored project config.
+        return changes
+    path = repo / ".codex/hooks.json"
+    before = read_text(path)
+    config = json.loads(before) if before else {}
+    entries = config.setdefault("hooks", {}).setdefault("SessionStart", [])
+    for entry in entries:
+        for hook in entry.get("hooks", []):
+            command = hook.get("command", "")
+            if command.startswith(HOOK_PREFIX):
+                owners = command[len(HOOK_PREFIX):].split()
+                if not all(re.fullmatch(r"tsh-[a-z0-9-]+", owner) for owner in owners):
+                    raise ValueError("Customized TSH role hook; review its command")
+                if plugin in owners:
+                    return changes
+                hook["command"] = HOOK_PREFIX + " ".join(sorted(set(owners + [plugin])))
+                changes.append((path, before, json.dumps(config, indent=2, ensure_ascii=False) + "\n"))
+                return changes
+    entries.append({"matcher": "startup|resume|clear", "hooks": [
+        {"type": "command", "command": HOOK_PREFIX + plugin, "timeout": 60}]})
+    changes.append((path, before, json.dumps(config, indent=2, ensure_ascii=False) + "\n"))
+    return changes
+
+def require_private(repo, changes):
+    """Client-local files must already be ignored and untracked."""
+    for target, _, after in changes:
+        path = str(target.relative_to(repo))
+        tracked = subprocess.check_output(["git", "ls-files", "--", path], cwd=repo)
+        ignored = subprocess.run(["git", "check-ignore", "-q", "--", path], cwd=repo).returncode == 0
+        if tracked or (after is not None and not ignored):
+            raise ValueError(f"Client-local wiring cannot change shared {path}. Review its ownership and repeat attachment.")

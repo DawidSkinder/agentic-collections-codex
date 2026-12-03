@@ -60,14 +60,14 @@ block are missing in that worktree's sessions.
 
 ## Publishing by hand
 
-When the person keeps the push for themselves, print exactly:
+Print the following with the actual shell-quoted directory, validated URL and branch substituted. When the destination is already configured, verify origin still matches it before printing the push. If it differs, stop. Leave execution to the person:
 
 ```shell
 # 1. Create an EMPTY repository named <slug>-context on the git host
 #    (no README, no .gitignore — the first push must land in an empty repository).
 # 2. Then, in <CONTEXT_DIR>:
-python3 "${TSH_SKILL_DIR}/scripts/context_repo_git.py" remote "<CONTEXT_DIR>" <URL>
-python3 "${TSH_SKILL_DIR}/scripts/context_repo_git.py" first-push "<CONTEXT_DIR>" --yes
+git remote get-url origin >/dev/null 2>&1 || git remote add origin <URL>
+test "$(git config --get remote.origin.url)" = <URL> && git push -u origin "refs/heads/<branch>:refs/heads/<branch>"
 # 3. Protect the default branch on the host: no direct pushes, one approval,
 #    and the pipeline as a required check.
 # 4. Connect code repositories: $tsh-product-management:initializing-project-context → Attach repository.

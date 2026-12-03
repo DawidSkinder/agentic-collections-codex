@@ -69,7 +69,28 @@ class PackageTests(unittest.TestCase):
                 self.assertEqual(config["name"], role)
                 self.assertTrue(config["developer_instructions"])
             if (original / ".mcp.json").exists():
-                self.assertEqual(json_file(original / ".mcp.json"), json_file(package / manifest["mcpServers"]))
+                for server, config in json_file(original / ".mcp.json")["mcpServers"].items():
+                    self.assertEqual(config, json_file(package / manifest["mcpServers"])["mcpServers"][server])
+
+    def test_execution_after_selection_preserves_tsh_boundaries(self):
+        engineering = PACKAGES / "tsh-product-engineering"
+        capture = (engineering / "skills/capturing-ui-evidence/SKILL.md").read_text()
+        self.assertIn("When a user asks directly about collecting UI evidence or a capture blocker", capture)
+        self.assertNotIn("Apply it only when its owning workflow", capture)
+        self.assertIn("Apply it only when its owning workflow",
+                      (engineering / "skills/verifying-ui/CONTRACT.md").read_text())
+        plan = (engineering / "skills/orchestrating-feature-implementation/SKILL.md").read_text()
+        criteria = json_file(engineering / "hooks/routing-context.json")["hookSpecificOutput"]["additionalContext"]
+        for source in (criteria, plan.split("---", 2)[1]):
+            self.assertIn("genuinely trivial, with no design decision and no schema change", source)
+        platform = PACKAGES / "tsh-platform-engineering"
+        guidance = (platform / "shared/discovering-infrastructure-context.md").read_text()
+        self.assertIn("explicitly declines in an interactive session", guidance)
+        self.assertIn("managed containers", guidance)
+        self.assertIn("planning proposal only", guidance)
+        for skill in (platform / "skills").glob("*/SKILL.md"):
+            self.assertIn("declined-answer branch", skill.read_text())
+            self.assertIn("unavailable complete form leaves the dependent step pending", skill.read_text())
 
     def test_release_documents_keep_their_targets_in_an_isolated_package(self):
         links = re.compile(r"\]\(([^()\s]+)\)")

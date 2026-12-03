@@ -2,6 +2,7 @@
 """Run the original knowledge-base wirer with a project-scoped Codex installer."""
 import argparse
 from contextlib import contextmanager, ExitStack
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -18,9 +19,10 @@ PACKAGE_NAME = "tsh-product-management"
 COMPANY = PACKAGE_NAME + "@tsh-agentic-collections-codex"
 PACKAGE = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(PACKAGE / "shared/codex"))
-from plugin_roles import apply_roles, plan_roles, role_files, set_enabled
+from plugin_roles import HOOK_PREFIX, LIFECYCLE_SCRIPTS, apply_roles, lifecycle_files, plan_roles, role_files, set_enabled
 
 REMOTE_PACKAGE = "codex-port/build/plugins/" + PACKAGE_NAME
+BUNDLED = ".agents/packages/" + PACKAGE_NAME
 CONFIG = ".codex/config.toml"
 CATALOG = ".agents/plugins/marketplace.json"
 
@@ -90,7 +92,7 @@ def distribution_source(kb):
         for entry in json.loads(text_at(catalog))["plugins"]:
             source = entry["source"]
             if (entry["name"] == PACKAGE_NAME and source.get("source") == "git-subdir"
-                    and source.get("path") == REMOTE_PACKAGE and portable_url(source.get("url"))):
+                    and source.get("path") in {REMOTE_PACKAGE, BUNDLED} and portable_url(source.get("url"))):
                 return source
     # In a distribution checkout the origin identifies its published fork. Installed plugin
     # caches are outside that checkout; their users can supply the same URL explicitly.
@@ -113,8 +115,11 @@ def distribution_package(source):
                                   "--filter=blob:none", "--", source["url"], str(dest), timeout=90)
         if code:
             raise ValueError("Cannot read the Codex distribution repository with this user's Git credentials")
-        code, _, _ = upstream.git("checkout", "HEAD", "--", REMOTE_PACKAGE, cwd=dest)
-        package = dest / REMOTE_PACKAGE
+        package_path = source["path"]
+        if package_path not in {REMOTE_PACKAGE, BUNDLED}:
+            raise ValueError("Unknown company package location")
+        code, _, _ = upstream.git("checkout", "HEAD", "--", package_path, cwd=dest)
+        package = dest / package_path
         manifest = package / ".codex-plugin/plugin.json"
         if (code or manifest.resolve() != manifest or not manifest.is_file()
                 or json.loads(manifest.read_text()).get("name") != PACKAGE_NAME):
@@ -125,31 +130,36 @@ def distribution_package(source):
 
 
 
-def offline_package():
-    version = json.loads((PACKAGE / ".codex-plugin/plugin.json").read_text())["version"]
-    if not re.fullmatch(r"[a-zA-Z0-9+.\-]+", version):
-        raise ValueError("Invalid local package version")
-    return Path(".git") / "tsh-codex" / PACKAGE_NAME / version
-
-
 def install_offline(target):
-    """Keep package materialization in private Git metadata; no machine path enters Git."""
+    """Materialize only the files in the release inventory, atomically."""
     if target.resolve() != target:
-        raise ValueError("Private package directory must not be a symlink")
-    if target.exists():
-        manifest = target / ".codex-plugin/plugin.json"
-        if not manifest.is_file() or manifest.read_bytes() != (PACKAGE / ".codex-plugin/plugin.json").read_bytes():
-            raise ValueError("Conflicting private company package in repository metadata")
-        return
+        raise ValueError(f"Refusing a symlink in {target}")
+    inventory = ".codex-plugin/offline-files.json"
+    files = json.loads((PACKAGE / inventory).read_text())
+    for name in (inventory, ".codex-plugin/plugin.json"):
+        files[name] = hashlib.sha256((PACKAGE / name).read_bytes()).hexdigest()
+    existing = target.exists()
+    if existing:
+        for path in target.rglob("*"):
+            if path.is_symlink() or (path.is_file() and path.relative_to(target).as_posix() not in files):
+                raise ValueError(f"Unexpected file in offline package: {path}")
     target.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=target.parent) as temp:
         dest = Path(temp) / "package"
-        shutil.copytree(PACKAGE, dest, ignore=shutil.ignore_patterns("__pycache__", ".DS_Store"))
-        try:
+        for name, checksum in files.items():
+            source = PACKAGE / name
+            if (not source.resolve().is_relative_to(PACKAGE) or source.resolve() != source
+                    or Path(name).is_absolute() or ".." in Path(name).parts):
+                raise ValueError(f"Invalid offline release path: {name}")
+            check = target / name if existing else source
+            if check.resolve() != check or not check.is_file() or hashlib.sha256(check.read_bytes()).hexdigest() != checksum:
+                raise ValueError(f"Conflicting or incomplete offline package: {check}")
+            if not existing:
+                copy = dest / name
+                copy.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(source, copy)
+        if not existing:
             dest.rename(target)
-        except OSError:
-            if not target.is_dir():
-                raise
 
 
 def private_company_source(source):
@@ -208,10 +218,10 @@ def plan(repo, kb, slug, url, mode, remote, resolve_package):
             blocks.append(f'[marketplaces.{json.dumps(market)}]\nsource_type = "local"\nsource = {json.dumps(str(kb))}')
         local_company = next((p["source"] for p in doc["plugins"] if p["name"] == PACKAGE_NAME), None)
         if enabled and local_company:
-            if private_company_source(local_company):
+            if private_company_source(local_company) or local_company == {"source": "local", "path": "./" + BUNDLED}:
                 company_source = None
                 role_package = kb / local_company["path"]
-            elif (local_company.get("source") == "git-subdir" and local_company.get("path") == REMOTE_PACKAGE
+            elif (local_company.get("source") == "git-subdir" and local_company.get("path") in {REMOTE_PACKAGE, BUNDLED}
                   and portable_url(local_company.get("url"))):
                 company_source = local_company
             else:
@@ -240,13 +250,24 @@ def plan(repo, kb, slug, url, mode, remote, resolve_package):
                 raise ValueError("Team wiring needs a shareable knowledge-base Git URL without inline credentials or a machine-local path")
             catalog_entry(doc, plugin, {"source": "git-subdir", "url": url, "path": f"plugins/{plugin}"})
         if enabled:
-            if mode == "commit" and not remote:
-                raise ValueError("Team wiring needs the reachable Git URL of the Codex distribution. Set TSH_CODEX_DISTRIBUTION_URL to that repository and repeat the same wiring.")
-            if not remote:
-                if (repo / ".git").is_file():
-                    raise ValueError("Self-wiring an unpublished knowledge base requires its main checkout or a portable Codex distribution URL")
-                offline = repo / offline_package()
-            catalog_entry(doc, PACKAGE_NAME, remote or {"source": "local", "path": "./" + offline.relative_to(repo).as_posix()}, replace_offline=True)
+            source = remote
+            kb_catalog = kb / CATALOG
+            bundled = {"source": "local", "path": "./" + BUNDLED}
+            existing = next((p["source"] for p in json.loads(text_at(kb_catalog))["plugins"]
+                             if p["name"] == PACKAGE_NAME), None) if kb_catalog.exists() else None
+            if existing == bundled:
+                role_package = kb / BUNDLED
+                if not (role_package / ".codex-plugin/plugin.json").is_file():
+                    raise ValueError("The knowledge base is missing its bundled company plugin")
+                source = None
+            if mode == "commit" and not source:
+                if existing != bundled:
+                    raise ValueError("Team wiring needs a published company package or a bundled knowledge-base release")
+                source = {"source": "git-subdir", "url": url, "path": BUNDLED}
+            company_source = source
+            if not source and existing != bundled:
+                offline = repo / BUNDLED
+            catalog_entry(doc, PACKAGE_NAME, source or bundled, replace_offline=True)
         formatted = json.dumps(doc, ensure_ascii=False, indent=2) + "\n"
         if not prior_catalog or json.loads(prior_catalog) != doc:
             changes.append((catalog_path, prior_catalog, formatted))
@@ -271,6 +292,10 @@ def plan(repo, kb, slug, url, mode, remote, resolve_package):
             raise ValueError(f"{path}: {key} is explicitly disabled")
         elif package == company and existing.get("enabled", True) != active:
             raise ValueError(f"{path}: conflicting company plugin choices; existing settings preserved")
+    if mode == "local" and enabled:
+        command = json.dumps(HOOK_PREFIX + "local:" + PACKAGE_NAME)
+        blocks.append('[[hooks.SessionStart]]\nmatcher = "startup|resume|clear"\n'
+                      '[[hooks.SessionStart.hooks]]\ntype = "command"\ntimeout = 60\ncommand = ' + command)
     after = owned_block(clean, slug, "\n\n".join(blocks))
     tomllib.loads(after)
     if mode == "local" and before != after:
@@ -282,7 +307,11 @@ def plan(repo, kb, slug, url, mode, remote, resolve_package):
     if enabled and company_source:
         role_package = resolve_package(company_source)
     roles = plan_roles(repo, role_package, enabled)
+    listener = lifecycle_files(repo, PACKAGE_NAME, local=mode == "local") if enabled else []
     if mode == "local":
+        for path, _, _ in listener:
+            if tracked(repo, str(path.relative_to(repo))):
+                raise ValueError(f"Client-local mode cannot change or hide existing shared {path}")
         for role, _, _ in roles:
             if tracked(repo, str(role.relative_to(repo))):
                 raise ValueError(f"Client-local mode cannot change tracked role {role.name}")
@@ -294,11 +323,13 @@ def plan(repo, kb, slug, url, mode, remote, resolve_package):
         prior = text_at(exclude)
         ignored = [CONFIG] if mode == "local" and not tracked(repo, CONFIG) else []
         if mode == "local":
+            if enabled:
+                ignored.extend(item for item in (".codex/tsh/" + s for s in LIFECYCLE_SCRIPTS) if not tracked(repo, item))
             ignored.extend(f".codex/agents/{r.name}" for r in role_files(role_package) if not tracked(repo, f".codex/agents/{r.name}"))
         ignore = "\n".join("/" + item for item in ignored)
         if owned_block(prior, slug, ignore) != prior:
             changes.insert(0, (exclude, None, ignore))
-    return changes, roles, offline
+    return changes, roles + listener, offline
 
 
 def run():
@@ -326,7 +357,7 @@ def run():
         resolved = {}
 
         def resolve_package(source):
-            url = source["url"]
+            url = (source["url"], source["path"])
             if url not in resolved:
                 resolved[url] = stack.enter_context(distribution_package(source))
             return resolved[url]

@@ -25,9 +25,9 @@ python3 codex-port/plugin.py enable tsh-product-management --project "/path/to/p
 python3 codex-port/plugin.py disable tsh-product-management --project "/path/to/project"
 ```
 
-If you change a plugin in the native Codex UI or CLI, run `python3 codex-port/plugin.py sync tsh-product-management --project "/path/to/project"` before opening the next chat. Codex loads project worker files separately from its plugin switches. The TSH project-context setup handles its own repository wiring and preserves the original team and client-local ownership choices. [Port guide](codex-port/README.md)
+Trust the TSH project worker hook when Codex prompts. After a native toggle or upgrade it synchronizes owned roles and stops a session whose role list is stale. Open a fresh chat after that message. To synchronize before opening a chat, or when the hook is untrusted, run `python3 codex-port/plugin.py sync tsh-product-management --project "/path/to/project"` before opening the next chat. Codex loads project worker files separately from its plugin switches. The TSH project-context setup handles its own repository wiring and preserves the original team and client-local ownership choices. [Port guide](codex-port/README.md)
 
-When project-context setup connects a repository, that repository's marketplace supplies Product Management to its teammates. The setup keeps one active copy even if the standalone marketplace is registered. After a later native plugin update, use the same `sync` command to refresh the project's worker files from the installed release.
+When project-context setup connects a repository, that repository's marketplace supplies Product Management to its teammates. The setup keeps one active copy even if the standalone marketplace is registered. After an update, the trusted project worker hook uses the installed company release on the next launch. The same `sync` command is available for explicit reconciliation.
 
 ## Verify or rebuild
 

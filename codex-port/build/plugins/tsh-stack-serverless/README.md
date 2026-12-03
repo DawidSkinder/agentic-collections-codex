@@ -13,7 +13,7 @@ codex plugin marketplace add .
 python3 codex-port/plugin.py enable tsh-stack-serverless --project "/path/to/project"
 ```
 
-Register the marketplace once per distribution. Start a fresh chat in the target project after changing plugin state. If you update the package or change its native Codex switch directly, run `python3 codex-port/plugin.py sync tsh-stack-serverless --project "/path/to/project"` from the distribution root first.
+Register the marketplace once per distribution. Start a fresh chat in the target project after changing plugin state. For a plugin with workers, trust the project’s TSH role synchronization hook. After a native toggle or update it refreshes the workers and asks you to reopen the chat if the role list changed. You can also run `python3 codex-port/plugin.py sync tsh-stack-serverless --project "/path/to/project"` before opening the chat.
 
 ## Skills
 
@@ -22,5 +22,9 @@ Use the qualified name in a Codex chat.
 - [configuring-serverless-service](skills/configuring-serverless-service/SKILL.md) · `$tsh-stack-serverless:configuring-serverless-service`
 - [configuring-typescript-for-serverless](skills/configuring-typescript-for-serverless/SKILL.md) · `$tsh-stack-serverless:configuring-typescript-for-serverless`
 - [implementing-lambda-functions](skills/implementing-lambda-functions/SKILL.md) · `$tsh-stack-serverless:implementing-lambda-functions`
+
+## Bundled MCP servers
+
+`tsh-stack-serverless-questions`.
 
 [Original TSH guide for Claude Code](UPSTREAM-README.md) · [TSH release history](CHANGELOG.md)

@@ -1,6 +1,6 @@
 {
   "name": "tsh-product-testing",
-  "version": "0.3.2+codex.9f452e7f9ae4f28f",
+  "version": "0.3.2+codex.1223211d6ef2cb2f",
   "description": "Quality assurance: Playwright end-to-end tests proven stable by repeated headless runs, and WCAG 2.1 AA accessibility audits that report the success criterion behind every finding.",
   "author": {
     "name": "The Software House",
@@ -9,5 +9,6 @@
   "license": "MIT",
   "interface": {
     "displayName": "TSH Product Testing"
-  }
+  },
+  "mcpServers": "./.mcp.json"
 }
