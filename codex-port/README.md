@@ -16,7 +16,7 @@ The workshop owner makes each approval through a structured form. Approving a dr
 
 ## Building another checkout
 
-Use Python 3.11 or later, Node.js, Git and a Codex installation with local marketplaces, custom roles and hooks. From the repository root, build the packages and materialize the project roles.
+Use Python 3.11 or later, Node.js, Git and a Codex installation with local marketplaces, custom roles and hooks. A clone already contains the packages and project roles. To regenerate them after editing the port, run these commands from the repository root.
 
 ```sh
 python3 codex-port/build.py --agents-for .
