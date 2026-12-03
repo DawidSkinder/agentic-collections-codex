@@ -1,0 +1,6 @@
+{
+  "hookSpecificOutput": {
+    "hookEventName": "SessionStart",
+    "additionalContext": "TSH selection criteria for enabled skills listed in the active catalog. Select the owner of the requested work. Load a companion only when its responsibility is also in scope.\n- tsh-stack-aws:auditing-aws-cost — Trigger on: 'audit our AWS costs', an AWS bill that jumped, a FinOps or cost-optimization review of an account or region, right-sizing EC2 or RDS, finding unattached EBS volumes, unassociated Elastic IPs, orphaned snapshots or idle load balancers, NAT gateway spend, AWS tag compliance, reserved instances or Savings Plans versus on-demand, S3 lifecycle and storage classes, or Cost Explorer analysis.\n- tsh-stack-aws:implementing-aws-terraform — Trigger on: writing or reviewing Terraform for AWS resources, `provider \"aws\"` in a project, designing a VPC or subnet layout, standing up EKS with node groups and workload IAM, RDS or Aurora provisioning, S3 buckets with encryption and lifecycle rules, ALB and target groups, Lambda with an execution role, security group modules, or choosing the AWS provider version constraint."
+  }
+}

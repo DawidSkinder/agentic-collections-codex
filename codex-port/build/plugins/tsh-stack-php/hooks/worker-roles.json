@@ -1,0 +1,9 @@
+{
+  "tsh-stack-php--php-code-reviewer": {
+    "allow": [],
+    "deny": [
+      "Write",
+      "Edit"
+    ]
+  }
+}

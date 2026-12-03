@@ -1,0 +1,13 @@
+{
+  "name": "tsh-stack-mysql",
+  "version": "0.1.0+codex.2921dac64abd91f3",
+  "description": "TSH practices for MySQL 8.0, 8.4 and 9.7 with InnoDB, Aurora MySQL included, whatever ORM sits on top: schema migrations that run against live traffic without blocking it or stalling replicas, finding and fixing slow queries from performance_schema and EXPLAIN ANALYZE, and table design with types, collations and constraints that keep bad data out.",
+  "author": {
+    "name": "The Software House",
+    "url": "https://tsh.io"
+  },
+  "license": "MIT",
+  "interface": {
+    "displayName": "TSH Stack: MySQL"
+  }
+}

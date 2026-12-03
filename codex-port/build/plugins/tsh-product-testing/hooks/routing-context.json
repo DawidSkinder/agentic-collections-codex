@@ -1,0 +1,6 @@
+{
+  "hookSpecificOutput": {
+    "hookEventName": "SessionStart",
+    "additionalContext": "TSH selection criteria for enabled skills listed in the active catalog. Select the owner of the requested work. Load a companion only when its responsibility is also in scope.\n- tsh-product-testing:auditing-accessibility — Trigger on: auditing a page, component or flow for accessibility, an a11y or WCAG compliance check before release, interpreting or triaging axe-core output, keyboard navigation or focus-trap problems, whether an ARIA attribute is correct or needed, colour contrast ratios, screen-reader announcement of errors or dynamic content, text resize and 400% reflow, or RTL and bidirectional layout support of an existing page. Implementing an accessible modal, menu, tabs, combobox or form is tsh-stack-frontend's ensuring-accessibility.\n- tsh-product-testing:writing-playwright-e2e-tests — Trigger on: writing E2E or Playwright tests for a feature or acceptance criteria, a flaky test that passes sometimes, a test failing on a timeout or a locator that cannot be found, creating or refactoring Page Objects, deciding what to mock in an E2E test, making a suite CI-ready or headless-safe, reviewing E2E tests before merge, or a plan task whose Definition of Done includes end-to-end coverage."
+  }
+}

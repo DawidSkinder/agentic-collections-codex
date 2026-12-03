@@ -1,0 +1,6 @@
+{
+  "hookSpecificOutput": {
+    "hookEventName": "SessionStart",
+    "additionalContext": "TSH selection criteria for enabled skills listed in the active catalog. Select the owner of the requested work. Load a companion only when its responsibility is also in scope.\n- tsh-stack-python:writing-data-models — Trigger on: defining or reviewing a Pydantic BaseModel, a domain dataclass, a SQLModel table or schema, pydantic-settings configuration, field or model validators, aliasing between wire and Python names, TypeAdapter usage, or a bridge between raw SQLAlchemy ORM objects and Pydantic schemas.\n- tsh-stack-python:writing-modern-python — Trigger on: choosing between list/dict/set/tuple, PEP 695 generics or type aliases, typing.Protocol vs inheritance, asyncio.TaskGroup or structured concurrency, blocking I/O inside a coroutine, exception chaining with raise ... from, logging setup in a library, or uv/Ruff/ty/pytest workflow questions."
+  }
+}

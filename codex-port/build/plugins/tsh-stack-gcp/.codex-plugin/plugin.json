@@ -1,0 +1,14 @@
+{
+  "name": "tsh-stack-gcp",
+  "version": "0.1.2+codex.3f943d7126250b88",
+  "description": "GCP-specific infrastructure guidance: Terraform module patterns for VPC, GKE, Cloud SQL, Cloud Storage and Cloud Run, Workload Identity and CMEK defaults, and a full evidence-based GCP cost and labelling audit that reads infrastructure code then validates it against the live project.",
+  "author": {
+    "name": "The Software House",
+    "url": "https://tsh.io"
+  },
+  "license": "MIT",
+  "interface": {
+    "displayName": "TSH Stack: GCP"
+  },
+  "mcpServers": "./.mcp.json"
+}

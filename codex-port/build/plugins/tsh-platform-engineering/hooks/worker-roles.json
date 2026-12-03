@@ -1,0 +1,13 @@
+{
+  "tsh-platform-engineering--devops-engineer": {
+    "allow": [],
+    "deny": []
+  },
+  "tsh-platform-engineering--infrastructure-auditor": {
+    "allow": [],
+    "deny": [
+      "Write",
+      "Edit"
+    ]
+  }
+}

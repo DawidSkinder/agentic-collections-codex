@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "tsh-questions": {
+      "command": "node",
+      "cwd": ".",
+      "args": [
+        "shared/ask-user.mjs"
+      ],
+      "tool_timeout_sec": 86400
+    }
+  }
+}

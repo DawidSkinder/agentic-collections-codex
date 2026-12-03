@@ -1,0 +1,13 @@
+{
+  "name": "tsh-stack-php",
+  "version": "0.1.0+codex.b3bc9006778a52ae",
+  "description": "TSH conventions for PHP 7.4–8.5 and Symfony 5.4–8.x: version-aware design and implementation (YAGNI and KISS first, justified patterns, refactoring, PSR-12), Symfony framework features with their version differences, and a PHP code reviewer agent.",
+  "author": {
+    "name": "The Software House",
+    "url": "https://tsh.io"
+  },
+  "license": "MIT",
+  "interface": {
+    "displayName": "TSH Stack: PHP"
+  }
+}

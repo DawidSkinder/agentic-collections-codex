@@ -1,0 +1,60 @@
+{
+  "tsh-product-management--backlog-extractor": {
+    "allow": [
+      "Read",
+      "Grep",
+      "Glob"
+    ],
+    "deny": []
+  },
+  "tsh-product-management--backlog-quality-reviewer": {
+    "allow": [
+      "Read",
+      "Grep",
+      "Glob",
+      "WebSearch",
+      "WebFetch"
+    ],
+    "deny": []
+  },
+  "tsh-product-management--discovery-analyst": {
+    "allow": [
+      "Read",
+      "Grep",
+      "Glob"
+    ],
+    "deny": []
+  },
+  "tsh-product-management--jira-formatter": {
+    "allow": [
+      "Read",
+      "Grep",
+      "Glob"
+    ],
+    "deny": []
+  },
+  "tsh-product-management--roadmap-planner": {
+    "allow": [
+      "Read",
+      "Grep",
+      "Glob"
+    ],
+    "deny": []
+  },
+  "tsh-product-management--terminology-extractor": {
+    "allow": [
+      "Read",
+      "Grep",
+      "Glob"
+    ],
+    "deny": []
+  },
+  "tsh-product-management--transcript-cleaner": {
+    "allow": [
+      "Read",
+      "Grep",
+      "Glob"
+    ],
+    "deny": []
+  }
+}

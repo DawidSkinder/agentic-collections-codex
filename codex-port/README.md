@@ -2,6 +2,8 @@
 
 This directory builds a Codex marketplace from the upstream TSH plugins in this repository. The 16 packages supply all 66 upstream skills. Codex lists 65. The remaining one, `verifying-ui`, is an internal contract bundled for the UI reviewer. Product Design is an intentionally empty upstream scaffold. The [verification report](VERIFICATION.md) records the tested workflows and remaining differences.
 
+The ready-built packages are tracked in this standalone repository. See the [installation guide](../README.md) for a new checkout or ZIP.
+
 ## Using the installed project
 
 Open a fresh Codex chat inside this trusted repository. The [project configuration](../.codex/config.toml) selects the collection for this project. The upstream project instructions load from `CLAUDE.md`. Start an explicit TSH workflow by naming it and supplying the material it should use.

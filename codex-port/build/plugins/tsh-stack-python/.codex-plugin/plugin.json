@@ -1,0 +1,13 @@
+{
+  "name": "tsh-stack-python",
+  "version": "0.1.0+codex.c56f4bd71feedf67",
+  "description": "TSH conventions for modern Python 3.12+: general implementation and review practices, and Pydantic v2/dataclass/SQLModel/SQLAlchemy 2.0 data modeling.",
+  "author": {
+    "name": "The Software House",
+    "url": "https://tsh.io"
+  },
+  "license": "MIT",
+  "interface": {
+    "displayName": "TSH Stack: Python"
+  }
+}

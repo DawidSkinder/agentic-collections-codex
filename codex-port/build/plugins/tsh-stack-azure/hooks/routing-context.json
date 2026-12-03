@@ -1,0 +1,6 @@
+{
+  "hookSpecificOutput": {
+    "hookEventName": "SessionStart",
+    "additionalContext": "TSH selection criteria for enabled skills listed in the active catalog. Select the owner of the requested work. Load a companion only when its responsibility is also in scope.\n- tsh-stack-azure:auditing-azure-cost — Trigger on: 'audit our Azure costs', an Azure bill that jumped, a FinOps or cost review of a subscription or resource group, right-sizing VMs or SQL Database, finding unattached managed disks, unassociated public IPs, orphaned NICs and snapshots or idle gateways, App Service Plans running with no apps, Log Analytics ingestion spend, storage redundancy or access-tier review, Cosmos DB RU/s provisioning, reservation and savings-plan coverage, Azure Hybrid Benefit licensing, or Azure tag compliance.\n- tsh-stack-azure:implementing-azure-terraform — Trigger on: writing or reviewing Terraform for Azure resources, `provider \"azurerm\"` in a project, designing a VNet and subnet layout with NSGs, standing up AKS with node pools and workload identity, Azure Database for PostgreSQL or MySQL Flexible Server, storage accounts and redundancy choice, Application Gateway or WAF policies, Key Vault with private endpoints, Azure Container Registry, Service Bus queues and topics, resource group layout, or choosing the azurerm provider version constraint."
+  }
+}

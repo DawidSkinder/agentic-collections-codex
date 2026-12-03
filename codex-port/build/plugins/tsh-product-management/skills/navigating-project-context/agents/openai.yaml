@@ -1,0 +1,2 @@
+interface:
+  default_prompt: "$tsh-product-management:navigating-project-context [question] [context repository URL, when there is no code repository]"

@@ -1,0 +1,72 @@
+---
+name: repairing-project-context-links
+description: "Finds and repairs broken references in a project's `<project>-context` knowledge base — relative links that no longer resolve, filenames that are not kebab-case, and markdown tables that render wrongly — using the repository's own checker scripts. Use when those scripts report violations, before opening a pull request there, or after moving or deleting documents. Trigger on: 'check the links', 'fix the docs' in a `*-context` repository; `check_links.py` or `check_tables.py` reporting failures; a pull request blocked on the quality gate; after renaming or deleting documents; a table that renders with shifted columns."
+---
+
+## Codex execution
+
+- Read the inputs from the current request. Treat `$plugin:skill` references as Codex skills. Read the indicated skill's complete instructions and relevant references before applying its procedure. For an implicit-only internal contract, load it from its owning role or workflow.
+- Use the session's file readers, search, patch, shell and plan tools for the equivalent upstream tools. Whenever the upstream workflow calls for the Codex user-input tool, submit exactly its original group of questions, headers, choices, descriptions and selection modes. Use the local `tsh-questions` server's `ask_user` tool whenever available, including for single workshop gates. In project setup pass the fixed group ID. Supply the offered choices only, since the form provides Other. Use accepted answers only. A refusal, cancellation or unavailable complete form stops the dependent action. When the adapter is absent, use a native structured question tool only if it represents the complete group. Never split groups, infer consent, or substitute a prose question.
+- Dispatch a named TSH worker with its `<tsh-plugin>--<worker>` role and `fork_turns="none"`. The assignment is the worker's entire conversation context. Include the inputs TSH requires. Keep the main session's ownership, explicit delegation approvals, independent checks and merge order. Use the user's approved model and reasoning effort. Before dispatching a restricted role, verify its owning worker hook is trusted and active (the project hook for the repository's change reviewer). If the fresh context, role or required boundary is unavailable, stop that delegation. Use an in-chat path only where TSH permits one.
+- If an example uses `$TSH_PLUGIN_ROOT` or `$TSH_SKILL_DIR`, set those variables in the same shell call from the loaded `SKILL.md` path. The skill directory contains `SKILL.md`; its grandparent is the plugin root. `$TSH_PROJECT_ROOT` is the current project's root. Resolve paths before running commands and quote them.
+
+# Repairing project-context links
+
+Detection is deterministic and belongs to the scripts the context repository ships.
+Repair needs judgment and that is the job here.
+
+## Procedure
+
+**Step 1 — Locate the knowledge base and open a branch.** Read
+`$TSH_PLUGIN_ROOT/shared/locating-project-context.md`, resolve and sync **KB**,
+then follow its §3 steps 1–2: `python3 "$TSH_PLUGIN_ROOT/shared/codex/write_worktree.py"
+start "<KB>" docs/fix-links`, created only after the person answers `Create`. Call it
+**W** and make every change under W, never in KB itself.
+
+**Step 2 — Detect.** From W:
+
+```shell
+python3 scripts/check_links.py
+python3 scripts/check_tables.py
+```
+
+Each line is `file:line: problem`. Fix nothing before the whole list is in front of
+you — one rename usually explains several failures. A `FAIL: nothing to check` means
+the corpus is empty or unreadable, not clean: report it and stop.
+
+**Step 3 — Diagnose each broken link, in this order.**
+
+1. **Moved or renamed.** Search the corpus for the basename. One plausible candidate
+   means re-point the link. Several means read the surrounding sentence to choose; if
+   it is still ambiguous, ask.
+2. **Deleted on purpose.** Nothing matches and version control shows a deletion. The
+   reference is stale: remove the link, keeping the sentence readable, or point it at
+   the successor the deletion names.
+3. **Never existed.** No match anywhere. Usually a planned document or a mistake. If
+   it is a list entry, drop it. If the document is genuinely planned, leave plain text
+   without a link.
+
+**Step 4 — Fix naming violations.** Rename to kebab-case **and** update every file
+that referred to the old name, in the same change.
+
+**Step 5 — Fix tables.** Pad the short row to the header's cell count, remove the
+blank line inside the table, add the missing blank line after it, or escape a content
+pipe as `\|`. Never fix a ragged row by deleting a column from the header.
+
+**Step 6 — Verify, then commit and push only on a yes.** Re-run both scripts from W
+until clean. Then §3 steps 4–5 of the shared guide: show the change, ask `Commit`, and
+on yes run `python3 "$TSH_PLUGIN_ROOT/shared/codex/write_worktree.py" commit "<W>"
+--message "docs: repair links and tables" --yes`; then ask `Push`, and on yes run
+`python3 "$TSH_PLUGIN_ROOT/shared/codex/write_worktree.py" push "<W>" --yes`. Report per
+finding: what was broken, which of the three cases it was, and what you did. List
+anything left unresolved and why, and name the branch the fixes are on.
+
+## Rules
+
+| Severity | Rule |
+| --- | --- |
+| NEVER | Create an empty placeholder file, or delete a document, just to make a link resolve. |
+| NEVER | Change a document's meaning while fixing its references. |
+| MUST | Update every referrer when renaming a file, in the same change. |
+| MUST | Re-run both scripts and show them clean before reporting. |
+| MUST | Ask when two candidate targets are equally plausible, rather than guessing. |

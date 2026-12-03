@@ -1,0 +1,6 @@
+{
+  "hookSpecificOutput": {
+    "hookEventName": "SessionStart",
+    "additionalContext": "TSH selection criteria for enabled skills listed in the active catalog. Select the owner of the requested work. Load a companion only when its responsibility is also in scope.\n- tsh-stack-nodejs:configuring-typescript-for-nodejs — After reading a matching file (**/tsconfig*.json, **/*.ts, **/*.mts, **/*.cts, **/nest-cli.json). Trigger on: setting up tsconfig.json for a Node service, module or moduleResolution nodenext questions, experimentalDecorators or emitDecoratorMetadata problems, useDefineForClassFields breaking dependency injection or TypeORM entities, CommonJS to ESM questions forced by a resolution change, or an upgrade of the pinned TypeScript version in a backend repo.\n- tsh-stack-nodejs:modelling-types-for-nodejs — Trigger on: deciding how to shape a type (union vs enum, interface vs type, optional fields vs a discriminated union), a review comment about `any`, `as`, non-null `!`, or an unchecked cast, branding ids that must not be swapped, typing an HTTP body/env/message boundary, choosing `satisfies` vs an annotation, or a generic that only appears in a return position. For *compiler configuration* — tsconfig, versions, decorators — use configuring-typescript-for-nodejs instead."
+  }
+}

@@ -1,0 +1,45 @@
+{
+  "tsh-product-engineering--code-reviewer": {
+    "allow": [],
+    "deny": [
+      "Write",
+      "Edit"
+    ]
+  },
+  "tsh-product-engineering--feature-verifier": {
+    "allow": [],
+    "deny": [
+      "Write",
+      "Edit"
+    ]
+  },
+  "tsh-product-engineering--security-auditor": {
+    "allow": [],
+    "deny": [
+      "Write",
+      "Edit"
+    ]
+  },
+  "tsh-product-engineering--software-engineer": {
+    "allow": [],
+    "deny": []
+  },
+  "tsh-product-engineering--ui-capture-worker": {
+    "allow": [],
+    "deny": [
+      "Write",
+      "Edit"
+    ]
+  },
+  "tsh-product-engineering--ui-engineer": {
+    "allow": [],
+    "deny": []
+  },
+  "tsh-product-engineering--ui-reviewer": {
+    "allow": [],
+    "deny": [
+      "Write",
+      "Edit"
+    ]
+  }
+}

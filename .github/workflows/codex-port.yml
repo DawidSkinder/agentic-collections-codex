@@ -1,0 +1,24 @@
+name: Codex distribution
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Rebuild and compare the shipped distribution
+        run: |
+          python3 codex-port/build.py --agents-for .
+          test -z "$(git status --porcelain --untracked-files=all -- .agents .codex codex-port/build)"
+      - name: Run local port and archive checks
+        run: |
+          python3 codex-port/test-port.py
+          python3 codex-port/test-close-workshop.py
+          python3 codex-port/test-worker-policy.py

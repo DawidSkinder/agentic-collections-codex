@@ -1,0 +1,13 @@
+{
+  "name": "tsh-product-design",
+  "version": "0.1.0+codex.bc999384b19b31de",
+  "description": "UI/UX design work, design systems, design review and Figma-driven flows.",
+  "author": {
+    "name": "The Software House",
+    "url": "https://tsh.io"
+  },
+  "license": "MIT",
+  "interface": {
+    "displayName": "TSH Product Design"
+  }
+}

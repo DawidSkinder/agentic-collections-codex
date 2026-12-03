@@ -1,0 +1,6 @@
+{
+  "hookSpecificOutput": {
+    "hookEventName": "SessionStart",
+    "additionalContext": "TSH selection criteria for enabled skills listed in the active catalog. Select the owner of the requested work. Load a companion only when its responsibility is also in scope.\n- tsh-stack-gcp:auditing-gcp-cost — Trigger on: 'audit our GCP costs', a Google Cloud bill that jumped, a FinOps or cost-optimization review of a project, right-sizing Compute Engine or Cloud SQL, finding unattached persistent disks, reserved unused static IPs, orphaned snapshots or idle load balancers, Cloud NAT or Cloud Logging ingestion spend, GCP label compliance, committed use discounts versus on-demand, Cloud Storage class and lifecycle review, or GKE node pool and Cloud Run sizing.\n- tsh-stack-gcp:implementing-gcp-terraform — Trigger on: writing or reviewing Terraform for GCP resources, `provider \"google\"` in a project, designing a VPC with secondary IP ranges, standing up GKE Standard or Autopilot with Workload Identity, Cloud SQL with private IP and HA, Cloud Storage buckets with lifecycle rules and CMEK, Cloud Run services with traffic splitting, Pub/Sub topics and dead-letter subscriptions, Cloud Armor WAF policies, enabling project services, or choosing the Google provider version constraint."
+  }
+}
