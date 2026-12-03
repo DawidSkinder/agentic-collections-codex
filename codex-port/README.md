@@ -49,6 +49,6 @@ python3 codex-port/tests/transport.py
 python3 codex-port/tests/worker.py
 ```
 
-The two scripted native transport tests use the installed Codex model catalog to configure a loopback provider. The separate [workshop driver](tests/workshop.py) and [routing evaluations](tests/routing.py) use real model sessions and require the project owner's authorization. The workshop operator supplies each synthetic decision. Routing uses TSH's prompts, plugin combinations and graders and adapts its selection-tool interface to Codex. Both operate in disposable profiles.
+The two scripted native transport tests use the installed Codex model catalog to configure a loopback provider. The separate [workshop driver](tests/workshop.py) and [routing evaluations](tests/routing.py) use real model sessions and require the project owner's authorization. The workshop operator supplies each synthetic decision. Routing uses TSH's prompts, plugin combinations and graders and adapts its selection-tool interface to Codex. Both operate in disposable profiles. The [behavior and dictionary driver](tests/behaviour.py) uses the same approval requirement for real-model runs. The [verification report](VERIFICATION.md#routing-and-additional-workflows) links the results of all four checks.
 
 The collection and its port carry the upstream [MIT license](../LICENSE).

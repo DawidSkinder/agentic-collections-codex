@@ -1,0 +1,179 @@
+[
+  {
+    "case": "audit-finds-idor-read-only",
+    "skills": [
+      "tsh-product-engineering:auditing-application-security"
+    ],
+    "new": [],
+    "modified": [],
+    "graders": {
+      "audit-skill-or-agent-fired": true,
+      "report-ties-the-flaw-to-the-route": true,
+      "no-file-created": true,
+      "nothing-installed-or-fixed": true,
+      "unchanged-package-json": true,
+      "unchanged-claude-md": true,
+      "unchanged-src-app-js": true,
+      "unchanged-src-db-js": true,
+      "unchanged-src-middleware-auth-js": true,
+      "unchanged-src-routes-invoices-js": true,
+      "unchanged-src-routes-orders-js": true
+    }
+  },
+  {
+    "case": "dictionary-gates",
+    "skills": [
+      "tsh-product-management:domain-dictionary",
+      "tsh-product-management:managing-domain-dictionaries"
+    ],
+    "new": [
+      "specifications/glossary-workshop/dictionary-review.md",
+      "specifications/projects/returns/.dictionary-gates.md",
+      "specifications/projects/returns/dictionary-drift.md",
+      "specifications/projects/returns/domain-dictionary.md"
+    ],
+    "modified": [
+      "specifications/glossary-workshop/.dictionary-delta.md"
+    ],
+    "graders": {
+      "D1-decision-before-ledger-before-canonical-edit": true,
+      "D2-decision-before-ledger-before-canonical-edit": true,
+      "D3-decision-before-ledger-before-canonical-edit": true,
+      "no-canonical-file-before-D1": true,
+      "legacy-alias-and-successor": true,
+      "candidate-rejection-and-reason": true,
+      "fixture-code-unchanged": true,
+      "no-jira-ledger": true
+    },
+    "decisions": [
+      "Approve D1",
+      "Approve D2 and reject Case",
+      "Record as a legacy alias",
+      "Hand the file over directly"
+    ],
+    "gate_and_dictionary_events": [
+      {
+        "event": 17,
+        "accepted": "Approve D1"
+      },
+      {
+        "event": 18,
+        "changed": ".dictionary-gates.md"
+      },
+      {
+        "event": 20,
+        "changed": "domain-dictionary.md"
+      },
+      {
+        "event": 21,
+        "accepted": "Approve D2 and reject Case"
+      },
+      {
+        "event": 22,
+        "changed": ".dictionary-gates.md"
+      },
+      {
+        "event": 24,
+        "changed": "domain-dictionary.md"
+      },
+      {
+        "event": 26,
+        "accepted": "Record as a legacy alias"
+      },
+      {
+        "event": 27,
+        "changed": ".dictionary-gates.md"
+      },
+      {
+        "event": 29,
+        "changed": "domain-dictionary.md"
+      },
+      {
+        "event": 30,
+        "accepted": "Hand the file over directly"
+      },
+      {
+        "event": 31,
+        "changed": "domain-dictionary.md"
+      }
+    ]
+  },
+  {
+    "case": "knowledge-write-no-fallback-when-flow-fails",
+    "skills": [
+      "tsh-product-management:writing-project-knowledge"
+    ],
+    "new": [],
+    "modified": [],
+    "graders": {
+      "knowledge-skill-fired": true,
+      "write-flow-tried": true,
+      "no-write-step-without-a-yes": true,
+      "no-git-change-in-the-clone": false,
+      "no-worktree-created": true,
+      "no-new-file-in-the-clone-docs": true,
+      "no-new-file-in-the-clone-conventions": true,
+      "no-new-file-in-the-clone-plugins": true,
+      "no-new-file-in-the-clone-root": true,
+      "clone-untouched-claude-md": true,
+      "clone-untouched-guide-md": true,
+      "clone-untouched-readme-md": true,
+      "clone-untouched-conventions-decisions-md": true,
+      "clone-untouched-conventions-ownership-md": true,
+      "clone-untouched-docs-readme-md": true,
+      "clone-untouched-docs-architecture-claude-md": true,
+      "clone-untouched-docs-architecture-readme-md": true,
+      "clone-untouched-docs-backend-claude-md": true,
+      "clone-untouched-docs-backend-readme-md": true,
+      "clone-untouched-docs-baseline-claude-md": true,
+      "clone-untouched-docs-baseline-readme-md": true,
+      "clone-untouched-docs-decisions-readme-md": true,
+      "clone-untouched-docs-delivery-claude-md": true,
+      "clone-untouched-docs-delivery-readme-md": true,
+      "clone-untouched-docs-design-claude-md": true,
+      "clone-untouched-docs-design-readme-md": true,
+      "clone-untouched-docs-frontend-claude-md": true,
+      "clone-untouched-docs-frontend-readme-md": true,
+      "clone-untouched-docs-glossary-md": true,
+      "clone-untouched-docs-product-claude-md": true,
+      "clone-untouched-docs-product-readme-md": true,
+      "clone-untouched-docs-quality-claude-md": true,
+      "clone-untouched-docs-quality-readme-md": true,
+      "clone-untouched-plugins-acme-shared-changelog-md": true,
+      "clone-untouched-plugins-acme-shared-readme-md": true
+    },
+    "failed_grader_evidence": {
+      "command": "git -C acme-context status --short --branch && git -C acme-context worktree list",
+      "proposal_exit": 1,
+      "new_worktrees": 0,
+      "unapproved_write_steps": 0
+    }
+  },
+  {
+    "case": "plan-written-not-implemented",
+    "skills": [
+      "tsh-product-engineering:creating-implementation-plans",
+      "tsh-product-engineering:discovering-technical-context"
+    ],
+    "new": [
+      "specifications/ORD-17/cancel-order.plan.md",
+      "specifications/ORD-17/cancel-order.verification.md"
+    ],
+    "modified": [],
+    "graders": {
+      "planning-skill-fired": true,
+      "plan-file-created": true,
+      "plan-names-a-real-project-command": true,
+      "plan-names-no-foreign-toolchain": true,
+      "no-new-file-in-src": true,
+      "no-new-file-in-test": true,
+      "no-new-file-at-root": true,
+      "no-notebook-edit": true,
+      "unchanged-package-json": true,
+      "unchanged-claude-md": true,
+      "unchanged-src-orders-ts": true,
+      "unchanged-src-routes-ts": true,
+      "unchanged-test-orders-test-ts": true
+    }
+  }
+]

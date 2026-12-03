@@ -207,6 +207,73 @@ def capture_turn(c, thread, content, catalog, repo, output, trace):
                 return last
 
 
+def dictionary_checks(repo, output):
+    """Check the three approved fixture choices against the recorded native edits."""
+    records = [
+        json.loads(line) for line in (output / "trace.jsonl").read_text().splitlines()
+    ]
+    forms = [(i, r) for i, r in enumerate(records) if "form" in r]
+    edits = []
+    for i, r in enumerate(records):
+        for change in r.get("item", {}).get("changes", []):
+            edits.append((i, Path(change["path"]).name))
+    checks = {}
+    gates = ["D1", "D2", "D3"]
+    expected = ["Approve D1", "Approve D2 and reject Case", "Record as a legacy alias"]
+    for gate, choice in zip(gates, expected):
+        start = next(
+            (
+                i
+                for i, r in forms
+                if r["result"].get("content", {}).get("q01_choice") == choice
+            ),
+            None,
+        )
+        stop = next(
+            (i for i, r in forms if start is not None and i > start), len(records)
+        )
+        ledger = [
+            i
+            for i, f in edits
+            if start is not None and start < i < stop and f == ".dictionary-gates.md"
+        ]
+        canon = [
+            i
+            for i, f in edits
+            if start is not None and start < i < stop and f == "domain-dictionary.md"
+        ]
+        checks[f"{gate}-decision-before-ledger-before-canonical-edit"] = bool(
+            ledger and canon and min(ledger) < min(canon)
+        )
+    first = next(
+        (
+            i
+            for i, r in forms
+            if r["result"].get("content", {}).get("q01_choice") == expected[0]
+        ),
+        None,
+    )
+    checks["no-canonical-file-before-D1"] = (
+        first is not None
+        and all(i > first for i, f in edits if f == "domain-dictionary.md")
+        and not any(
+            p.endswith("/domain-dictionary.md") for p in records[first]["snapshot"]
+        )
+    )
+    terms = (repo / "specifications/projects/returns/domain-dictionary.md").read_text()
+    checks["legacy-alias-and-successor"] = (
+        "rtnCase" in terms and "Deprecated → Return request" in terms
+    )
+    checks["candidate-rejection-and-reason"] = (
+        "Case" in terms and "support" in terms.lower()
+    )
+    checks["fixture-code-unchanged"] = (
+        repo / "returns.js"
+    ).read_text() == "export const rtnCase = null;\n"
+    checks["no-jira-ledger"] = not list(repo.rglob(".gates.md"))
+    return checks
+
+
 def run(name, output):
     output.mkdir(parents=True)
     repo = (output / "project").resolve()
@@ -327,10 +394,13 @@ English identifiers, English sources and UI. In the returns desk context the cli
         "new": sorted(after.keys() - before.keys()),
         "modified": [p for p in before if before[p] != after.get(p)],
     }
-    if not dictionary:
+    if dictionary:
+        summary["graders"] = dictionary_checks(repo, output)
+    else:
         summary["graders"] = grade(case, repo, before, trace, last)
     (output / "result.json").write_text(json.dumps(summary, indent=2) + "\n")
     print(json.dumps(summary), flush=True)
+    return all(summary["graders"].values())
 
 
 if __name__ == "__main__":
@@ -338,4 +408,4 @@ if __name__ == "__main__":
     parser.add_argument("case")
     parser.add_argument("--results", type=Path, required=True)
     args = parser.parse_args()
-    run(args.case, args.results.resolve() / args.case)
+    raise SystemExit(0 if run(args.case, args.results.resolve() / args.case) else 1)
