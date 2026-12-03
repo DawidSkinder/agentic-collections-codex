@@ -1,6 +1,6 @@
 {
   "name": "tsh-platform-engineering",
-  "version": "0.2.3+codex.45a8ccdd9a6f7a3d",
+  "version": "0.2.3+codex.b828f8207964a5f3",
   "description": "Infrastructure, CI/CD and deployment the TSH way: Terraform modules, pipelines with OIDC and plan gates, production-shaped Kubernetes workloads, observability with SLOs, secrets management, and evidence-based cloud cost audits.",
   "author": {
     "name": "The Software House",

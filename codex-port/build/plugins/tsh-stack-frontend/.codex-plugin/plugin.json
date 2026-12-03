@@ -1,6 +1,6 @@
 {
   "name": "tsh-stack-frontend",
-  "version": "0.3.0+codex.2bc83c884b60ecdd",
+  "version": "0.3.0+codex.428e3ca1c1b126de",
   "description": "TSH conventions for browser-targeted frontend code: TypeScript compiler configuration for bundler-resolved applications, implementation conventions for any change to frontend code — React imports, components and hooks, module boundaries, and a Figma-first workflow when a design exists — and WCAG 2.1 AA accessibility implementation.",
   "author": {
     "name": "The Software House",

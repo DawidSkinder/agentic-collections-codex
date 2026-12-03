@@ -76,6 +76,17 @@ def profile_env(base):
     return profile, env
 
 
+def bundled_model_catalog(profile, env):
+    """Use the installed CLI's offline tool definitions for a scripted provider."""
+    catalog = profile / "fixture-model-catalog.json"
+    with catalog.open("w") as out:
+        subprocess.run(
+            ["codex", "debug", "models", "--bundled"],
+            cwd=profile, env=env, stdout=out, check=True, timeout=30,
+        )
+    return catalog
+
+
 def configure_plugins(repo, selected, all_names):
     directory = repo / ".codex"
     directory.mkdir(exist_ok=True)

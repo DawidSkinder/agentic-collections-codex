@@ -4,6 +4,20 @@
 
 The reference is TSH commit `c6abe8ec81c7e538263425d616d98f66bee65c70`. The historical port was developed on `codex/tsh-port`. The standalone distribution carries that history on `main` and includes its prebuilt packages. The upstream workflow sources, approval rules and MIT license match the tested port revision `37309eb`. The distribution has its own entry-point README and GitHub release checks. The tested executable was Codex CLI `0.173.0-alpha.4.1` bundled with the ChatGPT desktop app. The live-model sessions used GPT‑6.2 Sol with xhigh reasoning. The [original audit](AUDIT.md) describes the installation before remediation. [Pinned upstream source](https://github.com/TheSoftwareHouse/agentic-collections/tree/c6abe8ec81c7e538263425d616d98f66bee65c70)
 
+## Exact ZIP audit corrections
+
+The follow-up to the audit of `9d1d482` covers five issues. All changes are in the native port, its generated packages, tests and CI. The original TSH plugin procedures, approval questions, routing cases and license are preserved.
+
+| Audit case | Release behavior and regression coverage |
+| --- | --- |
+| Sync in a project-only marketplace | The helper asks the native app-server for the inventory at the target Git root. An active project package keeps its workers. An unknown ID or unresolved inventory stops before changing files. Both project-qualified and unqualified sync are exercised. |
+| Two sources of Product Management | Setup retains one portable project source and masks the standalone copy in that project. Native inventory reports 16 distinct skills and five hooks. Repairing an older dual-source installation and disabling one of two formerly active copies preserve the workers of the remaining source. Explicit opt-outs and locally edited workers remain protected. |
+| Different installer and company release | Setup reads the worker definitions from the selected distribution. A clone's worker file matched the installed newer package, and sync adopted a subsequent version. A different worker file list requires the matching setup preview. The existing first-push gate stops if a catalog-only preparation would ship stale committed workers. |
+| Tests on a new machine | The three native scripted tests use the pinned CLI's bundled model metadata with loopback providers. CI runs native role activation, Jira transport, worker isolation and the Node Jira adapter without provider keys or a user model cache. |
+| Links inside generated packages | The generator repairs 55 release-document links that broke in the ZIP and three sibling-package links that broke only in the installed cache. All 58 use permalinks to the original TSH revision. Package-local links stay relative. |
+
+The full live routing score below belongs to the earlier model run. These adapter changes are checked with native fixtures, original routing inputs and recorded selections. A raw host toggle or later native package update still needs project worker synchronization before starting a new chat. Hosted Actions and cross-platform desktop behavior have separate verification requirements.
+
 ## Teammate release after the four audit findings
 
 | Finding | Shipped behavior and observed evidence |

@@ -3,6 +3,7 @@
 
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -10,6 +11,9 @@ import tempfile
 import tomllib
 import unittest
 from pathlib import Path
+from urllib.parse import urlsplit
+
+from build import UPSTREAM_REVISION
 
 PORT = Path(__file__).resolve().parent
 ROOT = PORT.parent
@@ -66,6 +70,25 @@ class PackageTests(unittest.TestCase):
                 self.assertTrue(config["developer_instructions"])
             if (original / ".mcp.json").exists():
                 self.assertEqual(json_file(original / ".mcp.json"), json_file(package / manifest["mcpServers"]))
+
+    def test_release_documents_keep_their_targets_in_an_isolated_package(self):
+        links = re.compile(r"\]\(([^()\s]+)\)")
+        for source in [*UPSTREAM.glob("*/README.md"), *UPSTREAM.glob("*/CHANGELOG.md")]:
+            package = PACKAGES / source.parent.name
+            document = package / source.name
+            expected = []
+            for link in links.findall(source.read_text(encoding="utf-8")):
+                url = urlsplit(link)
+                local = (package / url.path).resolve()
+                if url.scheme or url.netloc or not url.path or (local.is_relative_to(package) and local.exists()):
+                    expected.append(link)
+                    continue
+                target = (source.parent / url.path).resolve(strict=True)
+                kind = "tree" if target.is_dir() else "blob"
+                base = f"https://github.com/TheSoftwareHouse/agentic-collections/{kind}/{UPSTREAM_REVISION}"
+                expected.append(link.replace(url.path, f"{base}/{target.relative_to(ROOT).as_posix()}", 1))
+            with self.subTest(document=document.relative_to(PACKAGES)):
+                self.assertEqual(links.findall(document.read_text(encoding="utf-8")), expected)
 
     def test_jira_gate_and_helpers_keep_same_policy_implementation(self):
         source = UPSTREAM / "tsh-product-management"

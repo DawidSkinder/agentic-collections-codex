@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Exercise the packaged attachment with local Git and fresh native Codex profiles."""
+from contextlib import closing
 import json
 import os
 import shutil
@@ -9,6 +10,10 @@ import sys
 import tempfile
 import time
 import unittest
+
+PORT = Path(__file__).resolve().parent
+sys.path.insert(0, str(PORT / "tests"))
+from codex_fixture import Client, MARKET
 
 PACKAGE = Path(os.environ.get("TSH_TEST_PM_PACKAGE", Path(__file__).parent / "build/plugins/tsh-product-management")).resolve()
 SCRIPTS = PACKAGE / "skills/initializing-project-context/scripts"
@@ -227,6 +232,107 @@ class AttachmentTest(unittest.TestCase):
         self.wire("--url", self.url, "--commit", self.team)
         self.assertFalse(list((self.team / ".codex/agents").glob("*.toml")))
         self.assertEqual(self.inventory("optout", self.team, expect_company=False), [(True, True)])
+
+    def test_project_catalog_sync_and_standalone_attachment(self):
+        profile = self.root / "coexistence-profile"
+        profile.mkdir()
+        (profile / "config.toml").write_text('[features]\nremote_plugin=false\napps=false\n'
+            + f'[projects.{json.dumps(str(self.team))}]\ntrust_level="trusted"\n')
+        env = dict(self.env, CODEX_HOME=str(profile))
+        standalone = COMPANY + "@" + MARKET
+        bound = COMPANY + "@example-context"
+
+        def native(*args, check=True, cwd=self.team):
+            return subprocess.run(args, cwd=cwd, env=env, text=True, capture_output=True, check=check, timeout=60)
+
+        def manage(action, key=COMPANY, check=True):
+            return native(sys.executable, "-B", PORT / "plugin.py", action, key, "--project", self.team, check=check)
+
+        def inventory(active_ids):
+            pp = {"cwds": [str(self.team)]}
+            client = Client(self.team, env, self.root / "inventory.log")
+            with client.proc.stdin, client.proc.stdout, closing(client):
+                for _ in range(60):
+                    data = client.call("plugin/list", dict(**pp, marketplaceKinds=["local"]))
+                    ids = {e["id"] for m in data["marketplaces"] for e in m["plugins"]
+                           if e["name"] == COMPANY and e["enabled"] and e["installed"]}
+                    skills = client.call("skills/list", dict(**pp, forceReload=True))["data"][0]["skills"]
+                    count = sum((x.get("pluginId") or "").startswith(COMPANY + "@") for x in skills)
+                    hooks = client.call("hooks/list", pp)["data"][0]["hooks"]
+                    checks = sum((x.get("pluginId") or "").startswith(COMPANY + "@") for x in hooks)
+                    if (ids, count, checks) == (active_ids, len(active_ids) * 16, len(active_ids) * 5):
+                        break
+                    time.sleep(.15)
+                self.assertEqual((ids, count, checks), (active_ids, len(active_ids) * 16, len(active_ids) * 5))
+            workers = list((self.team / ".codex/agents").glob(COMPANY + "--*.toml"))
+            self.assertEqual(len(workers), 7 if active_ids else 0)
+
+        self.wire("--url", self.url, "--commit", self.team)
+        manage("sync", bound)
+        self.assertNotEqual(manage("sync", COMPANY + "@missing", check=False).returncode, 0)
+        inventory({bound})
+        native("codex", "plugin", "marketplace", "add", ".", cwd=PORT.parent)
+        # Reproduce an earlier installation, where both IDs could be active.
+        config = self.team / ".codex/config.toml"
+        mask = f'[plugins."{standalone}"]\nenabled = false'
+        self.assertIn(mask, config.read_text())
+        config.write_text(config.read_text().replace(mask, mask.replace("false", "true")))
+        inventory({standalone, bound})
+        manage("disable", standalone)
+        inventory({bound})
+        config.write_text(config.read_text().replace(mask, mask.replace("false", "true")))
+        self.wire("--url", self.url, "--commit", self.team)
+        inventory({bound})
+        self.assertNotEqual(manage("enable", standalone, check=False).returncode, 0)
+        manage("disable")
+        inventory(set())
+        manage("enable")
+        inventory({bound})
+
+    def test_remote_workers_match_the_package_installed_in_a_clone(self):
+        role = COMPANY + "--roadmap-planner.toml"
+        distribution = self.root / "distribution"
+        package = distribution / "codex-port/build/plugins" / COMPANY
+        original = package / "shared/codex/roles" / role
+        original.write_text(original.read_text().replace('description = "', 'description = "Published revision. ', 1))
+        manifest = package / ".codex-plugin/plugin.json"
+        version = json.loads(manifest.read_text())
+        version["version"] = "0.6.1+codex.fixture"
+        manifest.write_text(json.dumps(version))
+        self.git("add", ".", cwd=distribution)
+        self.git("commit", "-qm", "publish updated company worker", cwd=distribution)
+        self.wire("--url", self.url, "--commit", self.team)
+        self.git("add", ".", cwd=self.team)
+        self.git("commit", "-qm", "approved team wiring", cwd=self.team)
+        clone = self.root / "recipient"
+        self.git("clone", "--no-local", "-q", self.team, clone)
+        self.assertEqual(self.inventory("new-version-profile", clone), [(True, True)])
+        cached = self.root / "new-version-profile/plugins/cache/example-context" / COMPANY / version["version"]
+        from adapters.plugin_roles import stamped
+        self.assertEqual((clone / ".codex/agents" / role).read_text(),
+                         stamped((cached / "shared/codex/roles" / role).read_text()))
+        self.assertIn("Published revision.", (clone / ".codex/agents" / role).read_text())
+        # A future native package update retains TSH's version-based delivery.
+        # Sync then reads that recipient's installed revision, even with an older CLI helper.
+        original.write_text(original.read_text().replace("Published revision.", "Later revision."))
+        version["version"] = "0.6.2+codex.fixture"
+        manifest.write_text(json.dumps(version))
+        self.git("add", ".", cwd=distribution)
+        self.git("commit", "-qm", "publish next company worker", cwd=distribution)
+        self.assertEqual(self.inventory("later-profile", clone), [(True, True)])
+        subprocess.run([sys.executable, "-B", PORT / "plugin.py", "sync", COMPANY, "--project", clone],
+                       cwd=clone, env=dict(self.env, CODEX_HOME=str(self.root / "later-profile")),
+                       capture_output=True, check=True, timeout=60)
+        later = self.root / "later-profile/plugins/cache/example-context" / COMPANY / version["version"]
+        self.assertEqual((clone / ".codex/agents" / role).read_text(),
+                         stamped((later / "shared/codex/roles" / role).read_text()))
+        # The first-push gate can authorize a catalog-only preparation commit.
+        # It cannot silently include worker changes that were never reviewed.
+        self.cmd(sys.executable, SCRIPTS / "context_repo_git.py", "init", self.kb)
+        late = self.cmd(sys.executable, SCRIPTS / "context_repo_git.py", "remote", self.kb,
+                        self.url, check=False)
+        self.assertNotEqual(late.returncode, 0)
+        self.assertIn("Committed workers differ", late.stderr)
 
     def test_upstream_version_upgrade(self):
         self.wire("--url",self.url,"--commit",self.team)

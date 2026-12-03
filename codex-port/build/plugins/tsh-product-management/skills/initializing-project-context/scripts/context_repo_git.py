@@ -7,6 +7,7 @@ import tomllib
 
 import context_repo_upstream as upstream
 import wire_codex as wire
+from plugin_roles import stamped
 
 
 def publish_plan(kb):
@@ -28,7 +29,13 @@ def publish_plan(kb):
     distribution = wire.distribution_source(kb)
     if not distribution:
         raise ValueError("First publication needs a reachable Git repository containing the Codex port. Set TSH_CODEX_DISTRIBUTION_URL and retry. The local knowledge base is intact.")
-    wire.validate_distribution(distribution)
+    with wire.distribution_package(distribution) as package:
+        # P can authorize a catalog-only preparation commit. Changes to workers
+        # belong in the repository's ordinary, separately reviewed local wiring.
+        for role in wire.role_files(package):
+            expected = stamped(role.read_text()).strip()
+            if committed(".codex/agents/" + role.name).strip() != expected:
+                raise ValueError("Committed workers differ from the selected distribution. Re-run self wiring and review and commit those worker changes before first publication.")
     old = json.dumps(document, sort_keys=True)
     wire.catalog_entry(document, wire.PACKAGE_NAME, distribution, replace_offline=True)
     if old == json.dumps(document, sort_keys=True):

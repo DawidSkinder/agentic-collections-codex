@@ -2,7 +2,6 @@
 
 import contextlib
 import json
-import os
 import shutil
 import subprocess
 import sys
@@ -12,7 +11,7 @@ import uuid
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-from codex_fixture import MODEL, ROOT, Client, profile_env, register
+from codex_fixture import MODEL, ROOT, Client, bundled_model_catalog, profile_env, register
 from workshop import PM, trust_fixture
 
 ROLE = PM + "--discovery-analyst"
@@ -199,17 +198,7 @@ def run(base):
     directory.mkdir(parents=True)
     shutil.copy2(ROOT / "codex-port/build/agents" / (ROLE + ".toml"), directory)
     (repo / "workshop.md").write_text(WORKSHOP)
-    cache = (
-        Path(os.environ.get("CODEX_HOME") or Path.home() / ".codex")
-        / "models_cache.json"
-    )
-    models = [
-        m for m in json.loads(cache.read_text())["models"] if m.get("slug") == MODEL
-    ]
-    if not models:
-        raise RuntimeError(f"Local Codex model catalog lacks {MODEL}")
-    catalog = base / "model.json"
-    catalog.write_text(json.dumps({"models": models}))
+    catalog = bundled_model_catalog(profile, env)
     skill = (
         ROOT
         / "codex-port/build/plugins"

@@ -3,7 +3,7 @@
 All notable changes to `tsh-stack-php` are documented here. The format follows
 [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/) and the versions
 are the `version` field in
-[`.claude-plugin/plugin.json`](.claude-plugin/plugin.json).
+[`.claude-plugin/plugin.json`](https://github.com/TheSoftwareHouse/agentic-collections/blob/c6abe8ec81c7e538263425d616d98f66bee65c70/plugins/tsh-stack-php/.claude-plugin/plugin.json).
 
 **One deliberate deviation: there is no `[Unreleased]` section.** The marketplace
 serves plugins straight from `main`, so merging *is* releasing — an entry parked

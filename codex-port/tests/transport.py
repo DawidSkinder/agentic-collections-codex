@@ -3,7 +3,6 @@
 import argparse
 import contextlib
 import json
-import os
 import subprocess
 import sys
 import tempfile
@@ -15,6 +14,7 @@ from codex_fixture import (
     MODEL,
     ROOT,
     Client,
+    bundled_model_catalog,
     configure_plugins,
     profile_env,
     register,
@@ -172,17 +172,7 @@ def run(base, code_mode):
     )
     profile, env = profile_env(base)
     log = base / "receipts"
-    cache = (
-        Path(os.environ.get("CODEX_HOME") or Path.home() / ".codex")
-        / "models_cache.json"
-    )
-    models = [
-        m for m in json.loads(cache.read_text())["models"] if m.get("slug") == MODEL
-    ]
-    if not models:
-        raise RuntimeError(f"No {MODEL} record in installed Codex model catalog")
-    catalog = base / "model.json"
-    catalog.write_text(json.dumps({"models": models}))
+    catalog = bundled_model_catalog(profile, env)
     with ThreadingHTTPServer(("127.0.0.1", 0), Provider) as server:
         server.inputs = []
         server.repo, server.workshop, server.code_mode = repo, workshop, code_mode

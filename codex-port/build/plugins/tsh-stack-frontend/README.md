@@ -104,11 +104,11 @@ their own `tsconfig`, not how to configure a Node service. That is
 
 Add a skill as `skills/<skill-name>/SKILL.md`, with supporting detail in
 `skills/<skill-name>/references/<topic>.md`. Start from
-[`templates/SKILL.md`](../../templates/SKILL.md) and read
-[`CLAUDE.md`](../../CLAUDE.md) for the conventions and the local test loop.
+[`templates/SKILL.md`](https://github.com/TheSoftwareHouse/agentic-collections/blob/c6abe8ec81c7e538263425d616d98f66bee65c70/templates/SKILL.md) and read
+[`CLAUDE.md`](https://github.com/TheSoftwareHouse/agentic-collections/blob/c6abe8ec81c7e538263425d616d98f66bee65c70/CLAUDE.md) for the conventions and the local test loop.
 
 Shipping a change means bumping `version` in
-[`.claude-plugin/plugin.json`](.claude-plugin/plugin.json) and adding a
+[`.claude-plugin/plugin.json`](https://github.com/TheSoftwareHouse/agentic-collections/blob/c6abe8ec81c7e538263425d616d98f66bee65c70/plugins/tsh-stack-frontend/.claude-plugin/plugin.json) and adding a
 [`CHANGELOG.md`](CHANGELOG.md) entry in the same commit — without the bump,
 `/plugin update` tells teammates they are already up to date and your change never
 reaches them.

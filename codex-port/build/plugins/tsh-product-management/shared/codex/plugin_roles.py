@@ -1,4 +1,5 @@
 """Reconcile only a TSH package's own native Codex worker definitions."""
+import copy
 import hashlib
 import json
 import os
@@ -16,6 +17,50 @@ def stamped(text):
         raise ValueError("A TSH role must include its ownership header")
     body = text[len(HEADER):]
     return HEADER + STAMP + hashlib.sha256(body.encode()).hexdigest() + "\n" + body
+
+
+def set_enabled(before, key, enable):
+    """Edit a native plugin section while preserving everything the user wrote."""
+    original = tomllib.loads(before)
+    expected = copy.deepcopy(original)
+    expected.setdefault("plugins", {}).setdefault(key, {})["enabled"] = enable
+    if original == expected:
+        return before
+    newline = "\r\n" if "\r\n" in before else "\n"
+    value = str(enable).lower()
+    lines = before.splitlines(keepends=True)
+    in_section = False
+    start = None
+    for i, line in enumerate(lines):
+        if line.lstrip().startswith("["):
+            in_section = False
+            try:
+                header = tomllib.loads(line)
+            except ValueError:
+                continue
+            if header.get("plugins", {}).get(key) == {}:
+                start, in_section = i, True
+        elif in_section:
+            changed, count = re.subn(r"^(\s*enabled\s*=\s*)(?:true|false)([ \t]*(?:#[^\r\n]*)?)(\r?\n)?$",
+                                     lambda match: match[1] + value + match[2] + (match[3] or ""), line)
+            if count:
+                lines[i] = changed
+                break
+    else:
+        if start is None:
+            lines += [newline if before and not before.endswith("\n") else "",
+                      f'[plugins.{json.dumps(key)}]{newline}', f"enabled = {value}{newline}"]
+        else:
+            if not lines[start].endswith("\n"):
+                lines[start] += newline
+            lines.insert(start + 1, f"enabled = {value}{newline}")
+    after = "".join(lines)
+    try:
+        if tomllib.loads(after) == expected:
+            return after
+    except ValueError:
+        pass
+    raise ValueError(f"Cannot safely edit the layout of plugins.{key}; update its enabled setting and run sync")
 
 
 def role_files(package):

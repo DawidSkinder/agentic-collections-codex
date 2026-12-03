@@ -2,7 +2,6 @@
 import argparse
 import contextlib
 import json
-import os
 from pathlib import Path
 import shutil
 import subprocess
@@ -17,7 +16,7 @@ from adapters.plugin_roles import apply_roles, plan_roles, role_files
 
 PORT = Path(__file__).resolve().parent
 sys.path.insert(0, str(PORT / "tests"))
-from codex_fixture import Client, MARKET, MODEL, configure_plugins, profile_env, register
+from codex_fixture import Client, MARKET, MODEL, bundled_model_catalog, configure_plugins, profile_env, register
 from worker import finish
 
 PM = "tsh-product-management"
@@ -114,12 +113,7 @@ def check_native(root):
     repo = root / "consumer"
     subprocess.run(["git", "init", "-q", str(repo)], check=True)
     profile, env = profile_env(root)
-    available = Path(os.environ.get("CODEX_HOME") or Path.home() / ".codex") / "models_cache.json"
-    models = [m for m in json.loads(available.read_text())["models"] if m["slug"] == MODEL]
-    if not models:
-        raise ValueError(f"The local model inventory must include {MODEL} for this scripted provider")
-    catalog = root / "models.json"
-    catalog.write_text(json.dumps({"models": models}))
+    catalog = bundled_model_catalog(profile, env)
     names = [e["name"] for e in json.loads((PORT.parent / ".agents/plugins/marketplace.json").read_text())["plugins"]]
     owners = {f.stem for f in role_files(PACKAGE)}
     with ThreadingHTTPServer(("127.0.0.1", 0), InventoryProvider) as server:

@@ -1,6 +1,6 @@
 {
   "name": "tsh-product-testing",
-  "version": "0.3.2+codex.b1652499d45eddd0",
+  "version": "0.3.2+codex.5c92fd43d9e5cfb4",
   "description": "Quality assurance: Playwright end-to-end tests proven stable by repeated headless runs, and WCAG 2.1 AA accessibility audits that report the success criterion behind every finding.",
   "author": {
     "name": "The Software House",

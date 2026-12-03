@@ -29,6 +29,10 @@ For another trusted repository, use `python3 codex-port/plugin.py enable <plugin
 
 The TSH knowledge-base setup handles its own scoped plugin and role installation. Team-mode files enter the code repository through its reviewed pull request. Client-local settings and worker files are Git-excluded. The setup preview identifies the native files before the existing decision. [Attachment adapter](adapters/wire_codex.py)
 
+Project attachment selects a single Product Management source for that repository. A fresh teammate can use its project catalog directly. Re-running wiring also reconciles older projects that declared both company copies. When existing standalone settings contain custom plugin options that would lose their effect, the helper reports the conflict before wiring. Preserve those options for the project-qualified package and repeat the attachment. An unknown inventory leaves existing workers in place.
+
+During wiring, the setup reads worker definitions from the selected company package. A different worker file list requires the matching installer so that the setup preview can name the right files. A later native package update can move ahead of the checked-in worker files. Run the project sync command and include the resulting worker updates in the normal team review. The first-push approval only covers the catalog preparation already disclosed in its preview.
+
 A teammate must be able to read both the knowledge base’s Git remote and the Git repository distributing the Codex port. The port’s distribution URL is distinct from the project knowledge-base URL. For a release received as a ZIP or a checkout without a portable origin, `TSH_CODEX_DISTRIBUTION_URL` supplies the credential-free HTTPS or SSH URL of a Git repository containing the port. The recipient’s own Git credential helper handles authentication. An unpublished, local-only installation can use private Git metadata for its company package.
 
 
@@ -58,7 +62,7 @@ python3 codex-port/tests/transport.py
 python3 codex-port/tests/worker.py
 ```
 
-The two scripted native transport tests use the installed Codex model catalog to configure a loopback provider. The separate [workshop driver](tests/workshop.py) and [routing evaluations](tests/routing.py) use real model sessions and require the project owner's authorization. The workshop operator supplies each synthetic decision. Routing uses TSH's prompts, plugin combinations and graders and adapts its selection-tool interface to Codex. Both operate in disposable profiles. The [behavior and dictionary driver](tests/behaviour.py) uses the same approval requirement for real-model runs. The [verification report](VERIFICATION.md#routing-and-additional-workflows) links the results of all four checks.
+The native role, transport and worker checks read tool definitions bundled in the installed Codex CLI. Their scripted providers run on localhost. A fresh teammate or CI runner can run them before signing in. The separate [workshop driver](tests/workshop.py) and [routing evaluations](tests/routing.py) use real model sessions and require the project owner's authorization. The workshop operator supplies each synthetic decision. Routing uses TSH's prompts, plugin combinations and graders and adapts its selection-tool interface to Codex. Both operate in disposable profiles. The [behavior and dictionary driver](tests/behaviour.py) uses the same approval requirement for real-model runs. The [verification report](VERIFICATION.md#routing-and-additional-workflows) links the results of all four checks.
 
 ## Pull-request checks
 

@@ -28,7 +28,10 @@ jobs:
           python3 codex-port/test-port.py
           python3 codex-port/test-close-workshop.py
           python3 codex-port/test-worker-policy.py
-          python3 codex-port/test-plugin-roles.py
+          python3 codex-port/test-plugin-roles.py --native
           python3 codex-port/test-context-wiring.py
           python3 codex-port/test-approval-forms.py --native
           python3 codex-port/test-jira-terminal.py
+          node --test codex-port/test-jira-adapter.mjs
+          python3 codex-port/tests/transport.py
+          python3 codex-port/tests/worker.py

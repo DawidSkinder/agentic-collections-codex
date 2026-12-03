@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Run the original knowledge-base wirer with a project-scoped Codex installer."""
 import argparse
+from contextlib import contextmanager, ExitStack
 import json
 import os
 from pathlib import Path
@@ -17,7 +18,7 @@ PACKAGE_NAME = "tsh-product-management"
 COMPANY = PACKAGE_NAME + "@tsh-agentic-collections-codex"
 PACKAGE = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(PACKAGE / "shared/codex"))
-from plugin_roles import apply_roles, plan_roles, role_files
+from plugin_roles import apply_roles, plan_roles, role_files, set_enabled
 
 REMOTE_PACKAGE = "codex-port/build/plugins/" + PACKAGE_NAME
 CONFIG = ".codex/config.toml"
@@ -103,17 +104,25 @@ def distribution_source(kb):
     return None
 
 
-def validate_distribution(source):
+@contextmanager
+def distribution_package(source):
     """Check the default branch contains the native company package before wiring it."""
     with tempfile.TemporaryDirectory() as temp:
-        dest = Path(temp) / "distribution"
+        dest = Path(temp).resolve() / "distribution"
         code, _, _ = upstream.git("clone", "--quiet", "--depth=1", "--no-checkout",
                                   "--filter=blob:none", "--", source["url"], str(dest), timeout=90)
         if code:
             raise ValueError("Cannot read the Codex distribution repository with this user's Git credentials")
-        code, manifest, _ = upstream.git("show", f"HEAD:{REMOTE_PACKAGE}/.codex-plugin/plugin.json", cwd=dest)
-        if code or json.loads(manifest).get("name") != PACKAGE_NAME:
+        code, _, _ = upstream.git("checkout", "HEAD", "--", REMOTE_PACKAGE, cwd=dest)
+        package = dest / REMOTE_PACKAGE
+        manifest = package / ".codex-plugin/plugin.json"
+        if (code or manifest.resolve() != manifest or not manifest.is_file()
+                or json.loads(manifest.read_text()).get("name") != PACKAGE_NAME):
             raise ValueError(f"The Git distribution must publish the native {REMOTE_PACKAGE} on its default branch")
+        if {role.name for role in role_files(package)} != {role.name for role in role_files(PACKAGE)}:
+            raise ValueError("The published worker list differs from the setup preview. Update the installer and review the current file list before wiring.")
+        yield package
+
 
 
 def offline_package():
@@ -162,7 +171,7 @@ def catalog_entry(doc, name, source, *, replace_offline=False):
             raise ValueError(f"A different source already supplies {name}; existing catalog preserved")
 
 
-def plan(repo, kb, slug, url, mode, remote):
+def plan(repo, kb, slug, url, mode, remote, resolve_package):
     market, plugin = slug + "-context", slug + "-shared"
     path = repo / CONFIG
     before = text_at(path)
@@ -181,16 +190,33 @@ def plan(repo, kb, slug, url, mode, remote):
     if err:
         raise ValueError(f"{repo}: {err}")
     choices = prior_config.get("plugins", {})
-    enabled = all(choices.get(k, {}).get("enabled", True) is not False for k in (COMPANY, company))
+    # Once wired, the project package holds the enablement choice. The standalone
+    # ID is masked in this project so a user's registered copy cannot load twice.
+    bound_here = f"# TSH company package: {company}" in before.splitlines()
+    enabled = choices.get(company, {}).get("enabled", True) is not False
+    if not bound_here:
+        enabled &= choices.get(COMPANY, {}).get("enabled", True) is not False
     enabled &= original_settings.get("enabledPlugins", {}).get(upstream.KNOWLEDGE_PLUGIN, True) is not False
     offline = None
+    role_package = PACKAGE
+    company_source = remote
     if mode == "local":
         existing = config.get("marketplaces", {}).get(market)
         if existing and (existing.get("source_type"), existing.get("source")) != ("local", str(kb)):
             raise ValueError(f"{path}: marketplace {market} already points elsewhere")
         if not existing:
             blocks.append(f'[marketplaces.{json.dumps(market)}]\nsource_type = "local"\nsource = {json.dumps(str(kb))}')
-        if enabled and not any(p["name"] == PACKAGE_NAME for p in doc["plugins"]):
+        local_company = next((p["source"] for p in doc["plugins"] if p["name"] == PACKAGE_NAME), None)
+        if enabled and local_company:
+            if private_company_source(local_company):
+                company_source = None
+                role_package = kb / local_company["path"]
+            elif (local_company.get("source") == "git-subdir" and local_company.get("path") == REMOTE_PACKAGE
+                  and portable_url(local_company.get("url"))):
+                company_source = local_company
+            else:
+                raise ValueError("Unknown company package source in the knowledge-base catalog")
+        if enabled and local_company is None:
             # An older or externally managed knowledge base has only its project package.
             # Its own repository is out of scope for a client-only attachment. The local
             # project can declare a second private marketplace without editing that KB.
@@ -225,6 +251,18 @@ def plan(repo, kb, slug, url, mode, remote):
         if not prior_catalog or json.loads(prior_catalog) != doc:
             changes.append((catalog_path, prior_catalog, formatted))
     key = f"{plugin}@{market}"
+    if company != COMPANY:
+        blocks.append(f"# TSH company package: {company}")
+        standalone = config.get("plugins", {}).get(COMPANY)
+        if standalone is None:
+            blocks.append(f'[plugins.{json.dumps(COMPANY)}]\nenabled = false')
+        else:
+            company_options = choices.get(company, {})
+            if standalone.get("enabled", True) and any(
+                company_options.get(k) != v for k, v in standalone.items() if k != "enabled"
+            ):
+                raise ValueError(f"{path}: review the standalone plugin's custom options for {company} before switching sources")
+            clean = set_enabled(clean, COMPANY, False)
     for package, active in ((key, True), (company, enabled)):
         existing = config.get("plugins", {}).get(package)
         if existing is None:
@@ -233,7 +271,7 @@ def plan(repo, kb, slug, url, mode, remote):
             raise ValueError(f"{path}: {key} is explicitly disabled")
         elif package == company and existing.get("enabled", True) != active:
             raise ValueError(f"{path}: conflicting company plugin choices; existing settings preserved")
-    after = owned_block(before, slug, "\n\n".join(blocks))
+    after = owned_block(clean, slug, "\n\n".join(blocks))
     tomllib.loads(after)
     if mode == "local" and before != after:
         if tracked(repo, CONFIG):
@@ -241,7 +279,9 @@ def plan(repo, kb, slug, url, mode, remote):
         if clean.strip() and upstream.git("check-ignore", "-q", "--", CONFIG, cwd=repo)[0]:
             raise ValueError(f"{path} contains unrelated untracked settings; refusing to hide them from git")
     changes.append((path, before, after))
-    roles = plan_roles(repo, PACKAGE, enabled)
+    if enabled and company_source:
+        role_package = resolve_package(company_source)
+    roles = plan_roles(repo, role_package, enabled)
     if mode == "local":
         for role, _, _ in roles:
             if tracked(repo, str(role.relative_to(repo))):
@@ -254,11 +294,11 @@ def plan(repo, kb, slug, url, mode, remote):
         prior = text_at(exclude)
         ignored = [CONFIG] if mode == "local" and not tracked(repo, CONFIG) else []
         if mode == "local":
-            ignored.extend(f".codex/agents/{r.name}" for r in role_files(PACKAGE) if not tracked(repo, f".codex/agents/{r.name}"))
+            ignored.extend(f".codex/agents/{r.name}" for r in role_files(role_package) if not tracked(repo, f".codex/agents/{r.name}"))
         ignore = "\n".join("/" + item for item in ignored)
         if owned_block(prior, slug, ignore) != prior:
             changes.insert(0, (exclude, None, ignore))
-    return changes, roles, offline, enabled
+    return changes, roles, offline
 
 
 def run():
@@ -283,14 +323,24 @@ def run():
                 raise ValueError(f"{repo}: incompatible attachment modes")
             modes[repo] = requested
     remote = distribution_source(kb)
-    plans = {repo: plan(repo, kb, args.slug, args.url, mode, remote) for repo, mode in modes.items()}
+    with ExitStack() as stack:
+        resolved = {}
 
-    if remote and any(enabled for _, _, _, enabled in plans.values()):
-        validate_distribution(remote)
+        def resolve_package(source):
+            url = source["url"]
+            if url not in resolved:
+                resolved[url] = stack.enter_context(distribution_package(source))
+            return resolved[url]
 
+        plans = {repo: plan(repo, kb, args.slug, args.url, mode, remote, resolve_package)
+                 for repo, mode in modes.items()}
+        return wire_targets(args, modes, plans)
+
+
+def wire_targets(args, modes, plans):
     def register(repo, _source, _plugin, _scope):
         try:
-            changes, roles, offline, _ = plans[repo]
+            changes, roles, offline = plans[repo]
             if offline:
                 install_offline(offline)
             for path, before, after in changes:

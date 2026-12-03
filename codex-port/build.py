@@ -359,6 +359,23 @@ def plugin_manifest(upstream):
     return manifest
 
 
+# Original contributor documents and release manifests live at this upstream revision.
+UPSTREAM_REVISION = "c6abe8ec81c7e538263425d616d98f66bee65c70"
+
+
+def release_document(path):
+    """Preserve TSH documentation links when the plugin is installed outside its source tree."""
+    def source_link(match):
+        target = (path.parent / match.group(1)).resolve(strict=True)
+        relative = target.relative_to(ROOT).as_posix()
+        kind = "tree" if target.is_dir() else "blob"
+        return f"https://github.com/TheSoftwareHouse/agentic-collections/{kind}/{UPSTREAM_REVISION}/{relative}"
+
+    # These links leave the installed package or refer to its original Claude manifest.
+    return re.sub(r"(?<=\]\()((?:\.\./|\.claude-plugin/)[\w./-]+)(?=[?#)])",
+                  source_link, path.read_text(encoding="utf-8"))
+
+
 def build_plugin(source, output, agents):
     plugin = source.name
     output.mkdir()
@@ -367,6 +384,8 @@ def build_plugin(source, output, agents):
         old, new = source / item, output / item
         if old.is_dir():
             shutil.copytree(old, new, ignore=shutil.ignore_patterns("__pycache__", ".DS_Store", "tests", "evals"))
+        elif old.is_file() and item in {"README.md", "CHANGELOG.md"}:
+            new.write_text(release_document(old), encoding="utf-8")
         elif old.is_file():
             shutil.copy2(old, new)
     manifest = plugin_manifest(read_json(source / ".claude-plugin/plugin.json"))
@@ -570,7 +589,7 @@ def install_agents(repository, plugins):
     if root != ROOT:
         from plugin import manage
         for name in sorted(selected):
-            manage(root, name, "sync")
+            manage(root, name, "sync", skip_absent=not plugins)
         return
 
     # A release rebuild must also work offline, before Codex itself is installed.

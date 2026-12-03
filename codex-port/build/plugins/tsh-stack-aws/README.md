@@ -3,7 +3,7 @@
 AWS-specific infrastructure guidance: Terraform module patterns with Well-Architected
 defaults, and a full evidence-based cost and tagging audit of a live account.
 
-Install this alongside [`tsh-platform-engineering`](../tsh-platform-engineering), which
+Install this alongside [`tsh-platform-engineering`](https://github.com/TheSoftwareHouse/agentic-collections/tree/c6abe8ec81c7e538263425d616d98f66bee65c70/plugins/tsh-platform-engineering), which
 carries the cloud-agnostic half — module structure, state, pipelines, Kubernetes,
 observability, secrets, and the cost framework.
 
@@ -62,8 +62,8 @@ install modes. Both stand alone, and the model routes on descriptions.
 ## Contributing
 
 Add a skill as `skills/<skill-name>/SKILL.md`, starting from
-[`templates/SKILL.md`](../../templates/SKILL.md). Read
-[`CLAUDE.md`](../../CLAUDE.md) and
-[`.claude/rules/stack-plugin-conventions.md`](../../.claude/rules/stack-plugin-conventions.md)
+[`templates/SKILL.md`](https://github.com/TheSoftwareHouse/agentic-collections/blob/c6abe8ec81c7e538263425d616d98f66bee65c70/templates/SKILL.md). Read
+[`CLAUDE.md`](https://github.com/TheSoftwareHouse/agentic-collections/blob/c6abe8ec81c7e538263425d616d98f66bee65c70/CLAUDE.md) and
+[`.claude/rules/stack-plugin-conventions.md`](https://github.com/TheSoftwareHouse/agentic-collections/blob/c6abe8ec81c7e538263425d616d98f66bee65c70/.claude/rules/stack-plugin-conventions.md)
 first — the second one carries the rule for what belongs here versus in the discipline
 plugin.

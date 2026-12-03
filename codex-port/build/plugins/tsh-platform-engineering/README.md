@@ -105,6 +105,6 @@ receive updates by running `/plugin update`.
 ## Contributing
 
 Add an agent as `agents/<agent-name>.md`, a skill as `skills/<skill-name>/SKILL.md`.
-Start from [`templates/agent.md`](../../templates/agent.md) or
-[`templates/SKILL.md`](../../templates/SKILL.md), and read
-[`CLAUDE.md`](../../CLAUDE.md) for the conventions and the local test loop.
+Start from [`templates/agent.md`](https://github.com/TheSoftwareHouse/agentic-collections/blob/c6abe8ec81c7e538263425d616d98f66bee65c70/templates/agent.md) or
+[`templates/SKILL.md`](https://github.com/TheSoftwareHouse/agentic-collections/blob/c6abe8ec81c7e538263425d616d98f66bee65c70/templates/SKILL.md), and read
+[`CLAUDE.md`](https://github.com/TheSoftwareHouse/agentic-collections/blob/c6abe8ec81c7e538263425d616d98f66bee65c70/CLAUDE.md) for the conventions and the local test loop.
