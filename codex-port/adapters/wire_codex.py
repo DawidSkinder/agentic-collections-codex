@@ -112,7 +112,7 @@ def distribution_package(source):
     with tempfile.TemporaryDirectory() as temp:
         dest = Path(temp).resolve() / "distribution"
         code, _, _ = upstream.git("clone", "--quiet", "--depth=1", "--no-checkout",
-                                  "--filter=blob:none", "--", source["url"], str(dest), timeout=90)
+                                  "--", source["url"], str(dest), timeout=90)
         if code:
             raise ValueError("Cannot read the Codex distribution repository with this user's Git credentials")
         package_path = source["path"]

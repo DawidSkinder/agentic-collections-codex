@@ -67,7 +67,7 @@
   "skills/initializing-project-context/scripts/render_guide_pdf.py": "96d06870e9302830b14c8853818d73d757d4eb0b39f6fabf3fb8c5c1659e06bd",
   "skills/initializing-project-context/scripts/scaffold.py": "b8c0beb77e4de790fc8f6be89099e00c6ceac936c3de2dadba42397017b4760e",
   "skills/initializing-project-context/scripts/scaffold_upstream.py": "4e525f4f70d96512aeb4e187c18a7f86caf6d9ae28c2530a5cf77423a4618f88",
-  "skills/initializing-project-context/scripts/wire_codex.py": "ad8b8a04f389184ae1ebf9d90102bd08db976d46f196b070193cef1192717907",
+  "skills/initializing-project-context/scripts/wire_codex.py": "1b899c818ceb40d560f043ee2b5c9a4c4ed6b16638874b96ab1f3756bc0c4ebe",
   "skills/initializing-project-context/scripts/wire_repos.py": "368eaf3d820077357ef9ee11ef9eacd56374af103dd30a2f408a76546e5dcb81",
   "skills/initializing-project-context/templates/catalog/__SLUG__-context/.claude-plugin/marketplace.json.tmpl": "485224b925faf780a19069d4bb6d6c487a9a18337738825ab90d0cf38cccaffe",
   "skills/initializing-project-context/templates/catalog/__SLUG__-context/CLAUDE.md.tmpl": "f483427817b57c6f6aa27446d5c9c1885f978c761cdbde0a44b84c0739410da3",

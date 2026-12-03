@@ -74,7 +74,12 @@ class AttachmentTest(unittest.TestCase):
         for repo in (self.team, self.client, self.other):
             self.git("init", "-q", "-b", "main", repo)
             self.git("commit", "-qm", "base", "--allow-empty", cwd=repo)
+        # GitHub supports filtered clones. Wiring must have the package contents
+        # locally when checkout runs, even if a later fetch is unavailable.
+        self.git("config", "uploadpack.allowFilter", "true", cwd=distribution)
+        self.env["GIT_NO_LAZY_FETCH"] = "1"
         self.wire("--self")
+        del self.env["GIT_NO_LAZY_FETCH"]
         self.git("init", "-q", "-b", "main", self.kb)
         self.git("add", ".", cwd=self.kb)
         self.git("commit", "-qm", "local KB", cwd=self.kb)
@@ -293,11 +298,17 @@ class AttachmentTest(unittest.TestCase):
         # The KB may predate any Codex catalog. Client-local attach may read it, never modify it.
         (self.kb / ".agents/plugins/marketplace.json").unlink()
         before = self.git("diff", cwd=self.kb).stdout
-        self.wire("--url", self.url, "--local", self.client)
+        # An installed package has no distribution checkout whose origin it could discover.
+        installed = shutil.copytree(PACKAGE, self.root / "installed-package")
+        installer = installed / (SCRIPTS / "wire_codex.py").relative_to(PACKAGE)
+        self.cmd(sys.executable, installer, "--kb", self.kb, "--slug", "example",
+                 "--url", self.url, "--local", self.client)
         self.assertEqual(self.git("diff", cwd=self.kb).stdout, before)
         self.assertEqual(self.git("status", "--short", cwd=self.client).stdout, "")
         self.assertFalse((self.client / ".agents/plugins/marketplace.json").exists())
-        self.assertTrue((self.client / ".git/tsh-codex/marketplace/.agents/plugins/marketplace.json").exists())
+        catalog = self.client / ".git/tsh-codex/marketplace/.agents/plugins/marketplace.json"
+        self.assertEqual(json.loads(catalog.read_text())["plugins"][0]["source"],
+                         {"source": "local", "path": "./package"})
         self.assertEqual(self.inventory("legacy-client", self.client, self.other), [(True, True), (False, False)])
 
     def test_client_can_keep_its_tracked_hooks_while_using_private_wiring(self):
