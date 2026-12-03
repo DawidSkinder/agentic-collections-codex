@@ -24,7 +24,7 @@ whatever the session already has; do not go looking for one particular tool.
 
 Use any of these, in any order. None is required and none is the default.
 
-- **The project's instructions** — `CLAUDE.md`, rules and docs may say where the forge is,
+- **The project's instructions** — `AGENTS.md`, rules and docs may say where the forge is,
   how a pull request is read, or which repository origin is.
 - **Origin's host and URL** — read both
   `git -C "$canonical_root" remote get-url origin`, which expands `insteadOf` aliases, and
@@ -107,3 +107,5 @@ forge, and each has its own authentication failure modes, none of which belong i
 skill. The session usually already knows how to read this project's pull requests —
 through its instructions or a tool it already has — so the skill tells the agent to use
 that and to say which means it used.
+
+For each touched directory, read the applicable Codex project instructions from the root to that directory. In each directory use the first nonempty `AGENTS.override.md`, `AGENTS.md`, or configured fallback. Read the rule sources those files name for the touched paths. In an attached project also read the existing TSH pointer in `CLAUDE.md` or `CLAUDE.local.md` when locating its project-checks or knowledge-base records.

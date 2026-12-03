@@ -16,10 +16,10 @@ goes in the report.
 | Task runners (`package.json` scripts, `Makefile`, `justfile`, `Taskfile.yml`, `composer.json` scripts, `pyproject.toml`, `tox.ini`, `noxfile.py`) | The local commands, including an aggregate such as `verify` or `check` that mirrors CI |
 | Git hooks (`.husky/`, `lefthook.yml`, `.pre-commit-config.yaml`) | The fast checks the team already runs on every commit |
 | Test configuration (Jest, Vitest, Mocha, pytest, PHPUnit and similar) | How suites are split — unit, integration, e2e — and which need a database, a container or an emulator |
-| `CLAUDE.md` or `AGENTS.md` (whichever holds the instructions), `CONTRIBUTING.md`, the README's development section | Stated prerequisites, "before opening a pull request" steps, and known traps |
+| the effective Codex instruction file (whichever holds the instructions), `CONTRIBUTING.md`, the README's development section | Stated prerequisites, "before opening a pull request" steps, and known traps |
 
-The project's `CLAUDE.md` may already state some of this as facts. The skill holds the
-*procedure*; it may cite `CLAUDE.md`, never contradict it.
+The project's active Codex instruction file may already state some of this as facts. The skill holds the
+*procedure*; it may cite the effective instruction file, never contradict it.
 
 ## 2. The full gate
 

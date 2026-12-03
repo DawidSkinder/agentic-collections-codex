@@ -14,11 +14,11 @@ Work down this ladder and stop at the first hit — each rung is cheaper for the
 than the one below it, and the last rung is the only one that asks anyone to add
 anything:
 
-1. **An auth recipe the project documents** — `CLAUDE.md`, `.claude/rules/`, or the
+1. **An auth recipe the project documents** — `AGENTS.md`, referenced scoped rules, or the
    plan's Technical Context naming how to sign in for local verification (which
    account, which script, which fixture). Follow it as written. Treat these files as
    a pointer to the recipe, never as a place credentials should live: a password
-   committed to `CLAUDE.md` is a secret in Git, so if you find one, use it for this
+   committed to `AGENTS.md` is a secret in Git, so if you find one, use it for this
    run and flag it to the caller as something to move out of the repository.
 2. **An existing end-to-end auth setup** — a Playwright `global.setup`, a committed
    storage-state path, an auth fixture or helper the E2E suite already uses. This is
@@ -113,3 +113,5 @@ If login fails with the provided inputs, the gate is non-standard and no fallbac
 was authorized, or access remains blocked: stop, mark the pass `VERIFICATION NOT
 RUN`, and escalate to the caller with what happened and what is needed. Auth
 blockers are pre-verification blockers — they consume no iteration budget.
+
+For each touched directory, read the applicable Codex project instructions from the root to that directory. In each directory use the first nonempty `AGENTS.override.md`, `AGENTS.md`, or configured fallback. Read the rule sources those files name for the touched paths. In an attached project also read the existing TSH pointer in `CLAUDE.md` or `CLAUDE.local.md` when locating its project-checks or knowledge-base records.

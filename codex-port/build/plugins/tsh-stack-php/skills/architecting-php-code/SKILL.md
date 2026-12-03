@@ -37,7 +37,7 @@ on 7.4 there are no enums, no constructor promotion, no `match`, no attributes, 
 
 ## Applicability and Precedence
 
-Read the repository's own conventions first: `AGENTS.md`/`CLAUDE.md`, the coding
+Read the repository's own conventions first: `AGENTS.md`, the coding
 standard config (`phpcs.xml`, `.php-cs-fixer.php`, `ecs.php`), PHPStan/Psalm level,
 and how neighbouring code is structured. Local rules outrank this skill; apply its
 defaults where the repo is silent, and name a deliberate deviation instead of mixing
@@ -136,3 +136,5 @@ smallest fix. A clean review says so plainly; never invent findings.
   differences.
 - `tsh-product-engineering` — TSH's framework-independent implementation, debugging
   and review workflows. Optional; may not be installed.
+
+For each touched directory, read the applicable Codex project instructions from the root to that directory. In each directory use the first nonempty `AGENTS.override.md`, `AGENTS.md`, or configured fallback. Read the rule sources those files name for the touched paths. In an attached project also read the existing TSH pointer in `CLAUDE.md` or `CLAUDE.local.md` when locating its project-checks or knowledge-base records.

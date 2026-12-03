@@ -77,6 +77,9 @@ class PackageTests(unittest.TestCase):
             package = PACKAGES / source.parent.name
             document = package / source.name
             expected = []
+            if source.name == "README.md":
+                document = package / "UPSTREAM-README.md"
+                expected.append("README.md")
             for link in links.findall(source.read_text(encoding="utf-8")):
                 url = urlsplit(link)
                 local = (package / url.path).resolve()
@@ -89,6 +92,35 @@ class PackageTests(unittest.TestCase):
                 expected.append(link.replace(url.path, f"{base}/{target.relative_to(ROOT).as_posix()}", 1))
             with self.subTest(document=document.relative_to(PACKAGES)):
                 self.assertEqual(links.findall(document.read_text(encoding="utf-8")), expected)
+
+    def test_installed_guides_use_the_project_activation_path_and_valid_native_skill_links(self):
+        for package in sorted(PACKAGES.iterdir()):
+            with self.subTest(package=package.name):
+                guide = (package / "README.md").read_text(encoding="utf-8")
+                self.assertIn("codex plugin marketplace add .", guide)
+                self.assertIn(f"codex-port/plugin.py enable {package.name} --project", guide)
+                self.assertIn(f"codex-port/plugin.py sync {package.name} --project", guide)
+                self.assertNotRegex(guide, r"/plugin (install|update|marketplace)|claude mcp add|/tsh-[a-z-]+:")
+                self.assertIn("(UPSTREAM-README.md)", guide)
+                for target in re.findall(r"\]\(([^()\s]+)\)", guide):
+                    self.assertTrue((package / target).is_file(), target)
+                visible = {p.parent.name for p in (UPSTREAM / package.name).glob("skills/*/SKILL.md")
+                           if not re.search(r"^user-invocable: false$", p.read_text().split("---", 2)[1], re.M)}
+                listed = set(re.findall(r"^- \[[^\]]+\]\(skills/([^/]+)/SKILL.md\)", guide, re.M))
+                self.assertEqual(listed, visible)
+                self.assertTrue(all(f"${package.name}:{name}" in guide for name in visible))
+        core = (PACKAGES / "tsh-core/README.md").read_text()
+        self.assertIn("codex mcp add figma-desktop --url", core)
+
+    def test_root_codex_instructions_and_source_rules_are_discoverable(self):
+        guide = (ROOT / "AGENTS.md").read_text(encoding="utf-8")
+        self.assertNotIn("project_doc_fallback_filenames", tomllib.loads((ROOT / ".codex/config.toml").read_text()))
+        for rule in (ROOT / ".claude/rules").glob("*.md"):
+            self.assertIn(rule.relative_to(ROOT).as_posix(), guide)
+        for link in re.findall(r"\]\(([^()\s]+)\)", guide):
+            self.assertTrue((ROOT / link).is_file(), link)
+        self.assertIn("$contributing-a-plugin-component", guide)
+        self.assertIn("change-reviewer", guide)
 
     def test_jira_gate_and_helpers_keep_same_policy_implementation(self):
         source = UPSTREAM / "tsh-product-management"

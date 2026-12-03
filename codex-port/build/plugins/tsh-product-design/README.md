@@ -1,24 +1,20 @@
-# TSH Product Design
+# TSH Product Design for Codex
 
 UI/UX design work, design systems, design review and Figma-driven flows.
 
-## Install
+## Use in a project
 
-```shell
-/plugin marketplace add TheSoftwareHouse/agentic-collections
-/plugin install tsh-product-design@tsh-agentic-collections
+This plugin is enabled in the standalone collection. Extract the ZIP, run `git init` in the extracted folder, open it as a trusted Codex project and start a fresh chat. Review the project hooks when Codex prompts.
+
+To enable this plugin in another trusted Git repository, run these commands from the **distribution root** containing `codex-port/`. Replace the target path with that repository's path.
+
+```sh
+codex plugin marketplace add .
+python3 codex-port/plugin.py enable tsh-product-design --project "/path/to/project"
 ```
 
-## What's in it
+Register the marketplace once per distribution. Start a fresh chat in the target project after changing plugin state. If you update the package or change its native Codex switch directly, run `python3 codex-port/plugin.py sync tsh-product-design --project "/path/to/project"` from the distribution root first.
 
-Nothing yet — this is a scaffold. `agents/` and `skills/` are empty on purpose.
+This package is TSH's reserved scaffold for the discipline.
 
-## Contributing
-
-Add an agent as `agents/<agent-name>.md`, a skill as `skills/<skill-name>/SKILL.md`.
-Start from [`templates/agent.md`](https://github.com/TheSoftwareHouse/agentic-collections/blob/c6abe8ec81c7e538263425d616d98f66bee65c70/templates/agent.md) or
-[`templates/SKILL.md`](https://github.com/TheSoftwareHouse/agentic-collections/blob/c6abe8ec81c7e538263425d616d98f66bee65c70/templates/SKILL.md), and read
-[`CLAUDE.md`](https://github.com/TheSoftwareHouse/agentic-collections/blob/c6abe8ec81c7e538263425d616d98f66bee65c70/CLAUDE.md) for the conventions and the local test loop.
-
-Once installed, components from this plugin are invoked as
-`@tsh-product-design:<agent>` and `/tsh-product-design:<skill>`.
+[Original TSH guide for Claude Code](UPSTREAM-README.md)

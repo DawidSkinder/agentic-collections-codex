@@ -1,6 +1,6 @@
 {
   "name": "tsh-stack-azure",
-  "version": "0.1.2+codex.7297492073d1d937",
+  "version": "0.1.2+codex.375effd05f2aa736",
   "description": "Azure-specific infrastructure guidance: Terraform module patterns for VNet, AKS, Flexible Server, Blob Storage, Application Gateway and Key Vault, Managed Identity and private-endpoint defaults, and a full evidence-based Azure cost and tagging audit driven by Resource Graph and Cost Management.",
   "author": {
     "name": "The Software House",

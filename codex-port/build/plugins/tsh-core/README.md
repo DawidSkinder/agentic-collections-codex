@@ -1,291 +1,43 @@
-# TSH Core
+# TSH Core for Codex
 
-Tool mechanics every TSH engineer needs regardless of discipline or stack.
+What every TSH teammate needs regardless of discipline or stack: safe Git worktree lifecycle management, the house standard for writing technical documents, authoring Claude Code extensions, Codex project instructions, the decision-record format and lifecycle, a one-command project setup that wires them all together, and three bundled MCP servers: Atlassian for Jira, Confluence and Bitbucket Cloud, Figma for design context, and Context7 for library documentation.
 
-This is a **core** plugin — the third family, alongside disciplines and stacks.
-Install it at `user` scope, like a discipline plugin: what's in here depends on
-neither your role nor the language a repo is written in, so it should follow you
-everywhere. Stack plugins (`tsh-stack-frontend` and friends) go at `project`
-scope instead, because the repo is what decides those.
+## Use in a project
 
-`tsh-core` is deliberately small. There is no cap on how many skills it holds, but
-the admission bar here is the highest in the repo and every addition discloses what
-it costs. Read [Scope](#scope) before adding anything.
+This plugin is enabled in the standalone collection. Extract the ZIP, run `git init` in the extracted folder, open it as a trusted Codex project and start a fresh chat. Review the project hooks when Codex prompts.
 
-## Install
+To enable this plugin in another trusted Git repository, run these commands from the **distribution root** containing `codex-port/`. Replace the target path with that repository's path.
 
-```shell
-/plugin marketplace add TheSoftwareHouse/agentic-collections
-/plugin install tsh-core@tsh-agentic-collections
+```sh
+codex plugin marketplace add .
+python3 codex-port/plugin.py enable tsh-core --project "/path/to/project"
 ```
 
-## What's in it
+Register the marketplace once per distribution. Start a fresh chat in the target project after changing plugin state. If you update the package or change its native Codex switch directly, run `python3 codex-port/plugin.py sync tsh-core --project "/path/to/project"` from the distribution root first.
 
-| Skill | Invoke | Covers |
-| :-- | :-- | :-- |
-| `managing-git-worktrees` | `/tsh-core:managing-git-worktrees` | Git worktree lifecycle: create from a freshly fetched base branch on `origin` — any branch, defaulting to origin's own default — adopt a branch that already exists on `origin`, such as a pull request's head, tracking it and never pushing, list read-only, remove one precisely identified target, each with explicit confirmation and post-mutation verification |
-| `writing-technical-documents` | `/tsh-core:writing-technical-documents` | The house writing standard for any technical document — README, CHANGELOG, ADR, PR description, runbook, ticket, bug report, test plan: lead with the conclusion, verify every claim against the source, cut what does not change the reader's decision |
-| `authoring-claude-extensions` | `/tsh-core:authoring-claude-extensions` | Which Claude Code extension a need calls for — skill, subagent, hook or plugin — and how to write it. Routes on *when* the guidance is needed, not just what it is about, because that is the distinction that decides whether an extension ever loads |
-| `managing-claude-context` | `/tsh-core:managing-claude-context` | The project-context files Claude Code loads — root and nested `CLAUDE.md`, path-scoped rules in `.claude/rules/`, and a decision-record index: put each convention in the layer that actually loads it, keep every memory file thin and true, and audit the ones that have drifted |
-| `managing-decision-records` | `/tsh-core:managing-decision-records` | The shape and lifecycle of an ADR — the four-section format, the status vocabulary, numbering, superseding, and keeping the index in step. Only `Accepted` records bind; every other status is history you read but never obey |
-| `init` | `/tsh-core:init` | One-shot project setup: audits what already loads, then creates or repairs root and nested `CLAUDE.md`, path-scoped rules and the decision-record index by running the owning skills in order, and wires maintenance pointers into `CLAUDE.md` so future sessions keep it all current, and, with `tsh-product-engineering` installed, has the project's verification and security-invariant skills captured. Safe to re-run — the second pass is a repair |
+## Connecting tools
 
-`authoring-claude-extensions` and `managing-claude-context` split cleanly:
-**"I want to build something"** goes to the first, **"I want this repo's memory files
-to be right"** to the second. The first owns skills, subagents, hooks and plugins; the
-second owns `CLAUDE.md`, `.claude/rules/` and the decision index. Each hands off to the
-other rather than overlapping. One thing neither claims: a single hook wired into
-this repository's `settings.json`. That is Claude Code's own configuration, which its
-built-in `update-config` skill handles; `authoring-claude-extensions` picks up a hook
-once it ships inside a plugin or has to reach a second repository.
+The package supplies the remote Atlassian, Figma and Context7 servers. Use Codex's MCP settings to connect the accounts needed for your task. For the optional Figma desktop server, enable it in the Figma app first, then register its local address from a terminal:
 
-`writing-technical-documents` governs prose craft and never an artifact's
-structure. It will not tell you what sections a user story needs — that belongs to
-the discipline skill that owns the artifact — only how to write the words inside
-whatever shape the artifact already has.
-
-`managing-claude-context` records conventions a team already holds; it does not
-decide what a convention should be, and it asks rather than inventing one when the
-codebase is ambiguous.
-
-`init` and `managing-claude-context` do not compete: `init` is the **user command**
-you type once per repository, and it works by running `managing-claude-context` and
-its neighbours in order and wiring the result together. It owns only the sequence
-and the maintenance pointers it leaves in `CLAUDE.md`; every rule about the
-artifacts stays with the owning skill. It is deliberately not model-invocable, so
-setup requests phrased in prose route to `managing-claude-context`, never to it.
-
-Decision records are split three ways, deliberately — the verbs tell you which skill
-you want:
-
-| Concern | Skill |
-| :-- | :-- |
-| Index schema, the binding note, the `CLAUDE.md` pointer | `managing-claude-context` |
-| Record format, sections, numbering, status lifecycle, superseding | `managing-decision-records` |
-| The prose inside a record | `writing-technical-documents` |
-
-None of them sets a record's status. Marking something `Accepted` asserts what a
-team agreed, so it stays a human call — the skills propose one and name who decides.
-
-Name a base branch and it is used; name none and origin's default branch is read
-from the remote, so `main`, `master` and `develop` trunks all work. A base that
-cannot be resolved stops the run — the skill never guesses one.
-
-See [`CHANGELOG.md`](CHANGELOG.md) for what changed in each version. Updates arrive
-with `/plugin update`.
-
-Every skill here except `init` is model-invocable — Claude loads it when the work
-matches its description, so you don't have to remember to type the command. `init`
-is the one deliberate exception (`disable-model-invocation: true`): it is a command
-you type, its description is never preloaded, and it costs no routing budget.
-
-They keep a short `SKILL.md` and push detail into `references/`, loaded only when
-the task needs it. The **"Load when"** column in the Reference Loading table is
-what routes the model to the right file; keep it filled in when adding references.
-
-### The Atlassian connector
-
-**This plugin bundles three MCP servers** (`.mcp.json`). The first is Atlassian's official
-[Rovo MCP server](https://support.atlassian.com/atlassian-rovo-mcp-server/docs/getting-started-with-the-atlassian-remote-mcp-server/),
-so Claude reads and updates Jira work items, Confluence pages and Bitbucket Cloud
-directly instead of waiting for someone to paste a ticket into the conversation. It
-sits here rather than in a discipline plugin because Jira is not one job's tool —
-engineering, product management and testing all read from it, and none of that changes
-with the language a repo is written in.
-
-**One step per machine.** Run `/mcp`, pick `atlassian`, finish the browser login. If you
-signed in before 0.14.0, do it once more: the server moved to Atlassian's v2 endpoint
-there, which is a new OAuth resource, so the old sign-in does not carry over. The
-server is remote and OAuth-authenticated, so every call runs as you — it grants
-nothing you could not already open in Jira yourself. Atlassian Cloud only. It appears
-in `/mcp` as plugin-provided; disable it per project from the same panel. The cost is
-not routing budget: an MCP server adds nothing to the skill listing, and Claude Code
-defers tool schemas until a tool is used, so a session that never touches Jira pays
-only for the tool names.
-
-**Bitbucket Cloud and Jira Service Management need nothing extra.** Both come
-through the same OAuth sign-in. Bitbucket needs the workspace to be linked to your
-Atlassian organisation. In Jira Service Management, searching requests works over
-that sign-in; what you can open still depends on your permissions on each service
-desk. Atlassian's authentication guide still calls JSM API-token-only, but the v2
-server answers JSM searches over OAuth.
-
-### The Figma connector
-
-**The second is Figma's official
-[remote MCP server](https://developers.figma.com/docs/figma-mcp-server/)**, so Claude
-reads a design directly — the node's layout, variables, components and a rendered
-export — instead of working from a description of it or a screenshot pasted into the
-conversation. It sits here for the same reason Atlassian does: a Figma file is not
-one job's tool. Product engineering judges implemented UI against it, product design
-works in it, and product management reads flows and annotations out of it during
-discovery — and none of that changes with the language a repo is written in. It is
-deliberately **not** in `tsh-stack-frontend`: stack plugins install at `project`
-scope, per repository, so a repository without that plugin would leave the UI
-verification gate with no server, and no discipline plugin may assume a stack plugin
-is installed.
-
-**One step per machine.** Run `/mcp`, pick `figma`, finish the browser login. The
-server is remote and OAuth-authenticated, so every call runs as you — it grants
-nothing you could not already open in Figma yourself. It is available on all seats
-and plans. It appears in `/mcp` as plugin-provided; disable it per project from the
-same panel. Skip the login and the server simply shows as needing authentication;
-agents that need a design report what is missing rather than guessing at one.
-
-**The desktop server is possible, but not bundled.** Figma also runs a local server
-at `http://127.0.0.1:3845/mcp`, served by the desktop app with Dev Mode enabled. It
-is a separate endpoint, so bundling it would show as a failed connection for everyone
-not running the desktop app, and it needs a Dev or Full seat on a paid plan where the
-remote server needs neither. Add it yourself if you want it:
-
-```shell
-claude mcp add --transport http figma-desktop http://127.0.0.1:3845/mcp
+```sh
+codex mcp add figma-desktop --url http://127.0.0.1:3845/mcp
 ```
 
-### The Context7 connector
+The context-maintenance skills use Codex project instructions. The extension-authoring skill keeps its original purpose of creating Claude Code extensions.
 
-**The third is [Context7](https://github.com/upstash/context7)**, which serves current,
-version-specific library and framework documentation, so Claude checks an API against
-the version a project pins instead of recalling it. It sits here because three
-disciplines drive it in a normal month: testing looks up the Playwright API,
-platform engineering reads Terraform provider, Kubernetes and CI documentation, and
-product engineering checks framework APIs while implementing — the frontend stack's
-React version policy names it. Until this plugin took it over, five plugins each
-bundled their own copy.
+## Skills
 
-**No sign-in, no local process.** This is Context7's hosted server at
-`https://mcp.context7.com/mcp`, read-only, so it needs nothing on the machine —
-unlike the `npx` copy the five plugins used to bundle, which fetched the package
-from npm on every session start and needed Node. Without an API key it works under
-Context7's anonymous rate limit; a teammate who hits it can add their own key in a
-user-scope `context7` entry, which outranks this one.
+Use the qualified name in a Codex chat.
 
-**Do not pin any server's tool names.** Not in an agent's `tools:`, not in a
-skill's `allowed-tools:`, not in a hook matcher. One home per server makes those
-names *safer*, not safe — a teammate with their own user-scope `figma` entry wins on
-precedence, and the namespace becomes `mcp__figma__*` rather than
-`mcp__plugin_tsh-core_figma__*`. Discover what the session exposes at runtime, as the
-consuming skills already do.
+- [authoring-claude-extensions](skills/authoring-claude-extensions/SKILL.md) · `$tsh-core:authoring-claude-extensions`
+- [init](skills/init/SKILL.md) · `$tsh-core:init`
+- [managing-claude-context](skills/managing-claude-context/SKILL.md) · `$tsh-core:managing-claude-context`
+- [managing-decision-records](skills/managing-decision-records/SKILL.md) · `$tsh-core:managing-decision-records`
+- [managing-git-worktrees](skills/managing-git-worktrees/SKILL.md) · `$tsh-core:managing-git-worktrees`
+- [writing-technical-documents](skills/writing-technical-documents/SKILL.md) · `$tsh-core:writing-technical-documents`
 
-## Scope
+## Bundled MCP servers
 
-Every other plugin in this marketplace has a claimant and an affirmative question
-— *is this QA's job?*, *is this TypeScript?*. `tsh-core` is the only one defined by
-a **negation**: it holds what is neither. Negatively-defined containers accrete by
-default, so the boundary has to be written down and enforced.
+`atlassian`, `figma`, `context7`.
 
-### Which family does a contribution belong to?
-
-Ask in order and stop at the first yes:
-
-1. Would this guidance change if the repo switched language or framework?
-   → `tsh-stack-<stack-name>`
-2. Would it change if the reader switched job? → the `tsh-<discipline>` plugin
-   that owns the **outcome**
-3. Neither, *and* it clears the admission bar below? → `tsh-core`
-
-**Ties go to a discipline plugin. `tsh-core` is never the default answer.**
-
-### The admission bar
-
-- **Generic is not core.** Core skills are *tool mechanics* — the procedure is
-  dictated by the tool's own semantics (`git`, `gh`, the shell), not by TSH's
-  opinion about how to work. "Write good commit messages" is generic, applies to
-  everyone, and is still a **discipline** skill, because only TSH's opinion could
-  produce it. **If you cannot name the tool the skill wraps, it is not core.**
-- **Two named exceptions, and the list is closed.** `writing-technical-documents`
-  wraps no tool; it is admitted because every discipline's written deliverables are
-  judged by it. `managing-decision-records` wraps no tool either; it is admitted for
-  ADR format and lifecycle only, because `managing-claude-context` already mandates
-  the decision index and status vocabulary, and splitting one artifact system across
-  two install units would leave a `tsh-core` installer told to keep an index with no
-  guidance on what a record is. Both are named here rather than generalised into an
-  "output standards" or "artifact conventions" category — an exception you can point
-  at is auditable, a category is a hole. `managing-decision-records` is the **last**
-  artifact-convention skill admitted; a third makes it a category. Commit-message
-  and PR-title conventions sit outside both and stay discipline skills.
-  `managing-claude-context` is **not** an exception — it passes the test, naming
-  Claude Code's own memory subsystem, whose loading mechanics dictate the whole
-  procedure.
-- **Evidence, not assertion.** Your PR names which **three of the five
-  disciplines** would invoke the skill in a normal month. "It's generic" is not
-  evidence.
-- **No cap, but disclose the cost.** There is no maximum skill count. Your PR
-  reports this plugin's **routing footprint** — the combined `name`, `description`
-  and `when_to_use` characters across its skills — before and after, so the cost is
-  visible when someone decides to pay it.
-
-Why the bar is this high, and why footprint is the number that matters: everyone
-installs this plugin, so every skill here costs every teammate context budget.
-Claude Code preloads each installed skill's name and description to route on them,
-truncates `description` + `when_to_use` at 1,536 characters per skill, and cuts
-descriptions when the whole listing overflows — degrading routing for *every* skill
-in *every* plugin, including the good ones. A count of skills never measured that;
-three terse skills can cost less than one verbose one.
-
-Growth is not a reason to split into `tsh-core-*`. There is no `tsh-core-*`. When
-this plugin feels heavy, re-home what should not have been admitted.
-
-### The bar covers every component, not just skills
-
-Everything above is phrased in terms of skills because until now that is all this
-plugin held. It applies unchanged to an MCP server, an agent or a hook — what changes
-is the cost being disclosed. A bundled MCP server adds **no** routing footprint: it
-puts nothing in the skill listing. Its cost is tool names, which Claude Code defers
-until a tool is used, so the deciding test is the third one — **name three of the five
-disciplines that use it in a normal month**. A server one discipline uses stays in
-that discipline's plugin, which is why the Playwright MCP server lived in the
-discipline plugins that drove it — never here — until their agents moved to the
-Playwright CLI.
-
-Duplication is not the escape hatch it looks like. Plugin-provided servers are
-deduplicated by **endpoint**, so two plugins declaring the same URL do connect once —
-but the surviving definition decides the `mcp__plugin_<plugin>_<server>__*` namespace,
-and the winner tracks plugin load order, which nobody controls. One home per server.
-
-### What does not belong here
-
-| Not this | Goes to |
-| :-- | :-- |
-| Language or framework content | `tsh-stack-<stack-name>` |
-| Role practice, methodology, ways of working | the owning `tsh-<discipline>` |
-| Company policy, onboarding, handbook prose | a document — it isn't a skill |
-| "Utilities", helper scripts, one-off automation | nowhere; keep it in the repo that needs it |
-| Anything used by one team or one project | that project's own `.claude/` |
-
-A worked example of the boundary: `tsh-pe-setting-up-worktrees` in the private
-collections repo sounds like a natural companion to `managing-git-worktrees`, and
-it does **not** belong here — it mutates `.env` files and Docker Compose services,
-so it fails question 1 and routes to `tsh-platform-engineering` or a stack plugin.
-When it lands there, it still must not be cross-linked from this plugin.
-
-## Contributing
-
-Add a skill as `skills/<skill-name>/SKILL.md`, with supporting detail in
-`skills/<skill-name>/references/<topic>.md`. Start from
-[`templates/SKILL.md`](https://github.com/TheSoftwareHouse/agentic-collections/blob/c6abe8ec81c7e538263425d616d98f66bee65c70/templates/SKILL.md) and read
-[`CLAUDE.md`](https://github.com/TheSoftwareHouse/agentic-collections/blob/c6abe8ec81c7e538263425d616d98f66bee65c70/CLAUDE.md) for the conventions and the local test loop.
-
-Shipping a change means bumping `version` in
-[`.claude-plugin/plugin.json`](https://github.com/TheSoftwareHouse/agentic-collections/blob/c6abe8ec81c7e538263425d616d98f66bee65c70/plugins/tsh-core/.claude-plugin/plugin.json) and adding a
-[`CHANGELOG.md`](CHANGELOG.md) entry in the same commit — without the bump,
-`/plugin update` tells teammates they are already up to date and your change never
-reaches them. `CLAUDE.md` hard rule 3 has the patch/minor/major semantics.
-
-Three rules that bite hardest here:
-
-- **Name the tool in the skill name.** `managing-git-worktrees`, not
-  `managing-worktrees`. It keeps the *name-the-tool* admission test visible in the
-  directory listing, and it sharpens description routing — "worktree" alone
-  collides with monorepo *workspaces*. `writing-technical-documents` names an
-  artifact class instead, because it is the one admitted exception; its presence in
-  the listing is not permission to skip the test.
-- **Reference only files inside this plugin**, by relative path. A skill cannot
-  reliably read another plugin's files, because that plugin may not be installed —
-  and the failure is a silent dead link, not an error. That applies with extra
-  force here: `tsh-core` is installed by people who have no other plugin at all.
-
-Phrase a skill's boundaries as **capability statements** ("this skill does not
-initialize environment files"), never as pointers to skills in other plugins. The
-capability phrasing survives those skills being renamed, re-homed, or never ported
-at all.
+[Original TSH guide for Claude Code](UPSTREAM-README.md) · [TSH release history](CHANGELOG.md)

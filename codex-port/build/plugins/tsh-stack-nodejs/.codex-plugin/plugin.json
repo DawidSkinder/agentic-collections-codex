@@ -1,6 +1,6 @@
 {
   "name": "tsh-stack-nodejs",
-  "version": "0.2.0+codex.f82c6dbfe4df16c7",
+  "version": "0.2.0+codex.ccc1bea4774ae5e9",
   "description": "TSH conventions for TypeScript on Node.js: compiler configuration for a Node runtime, and NestJS API implementation and review.",
   "author": {
     "name": "The Software House",

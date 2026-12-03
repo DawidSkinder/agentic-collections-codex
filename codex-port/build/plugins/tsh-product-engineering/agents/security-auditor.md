@@ -27,7 +27,7 @@ ASVS L1/L2, or pen-test preparation. Defaults when unspecified:
 - **Depth** — exhaustive rather than sampled.
 
 If the project ships its own security rules — a `SECURITY.md`, a client ruleset, a
-project security-invariant skill (named in `CLAUDE.md`'s `tsh:project-checks` block or
+project security-invariant skill (named in `AGENTS.md`'s `tsh:project-checks` block or
 in the skill listing), a stated conformance target — they outrank the baseline;
 apply them first and say you did.
 
@@ -69,3 +69,5 @@ correction, the triaged dependencies table, and an explicit "Not checked" sectio
 - **No padding.** Consolidate repeats; if a dimension is clean, say so in one line.
 - **Name what you could not check.** A surface you did not reach or an ecosystem you
   could not scan is the audit's most important caveat.
+
+For each touched directory, read the applicable Codex project instructions from the root to that directory. In each directory use the first nonempty `AGENTS.override.md`, `AGENTS.md`, or configured fallback. Read the rule sources those files name for the touched paths. In an attached project also read the existing TSH pointer in `CLAUDE.md` or `CLAUDE.local.md` when locating its project-checks or knowledge-base records.

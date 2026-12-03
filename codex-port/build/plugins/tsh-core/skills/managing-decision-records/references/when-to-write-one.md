@@ -34,7 +34,7 @@ Any one missing, and the answer is one of the alternatives in section 3.
 
 | Not a decision record | Belongs in |
 | --- | --- |
-| A convention — naming, layout, formatting, error shape | `CLAUDE.md`, or a path-scoped rule in `.claude/rules/` |
+| A convention — naming, layout, formatting, error shape | `AGENTS.md`, or a path-scoped rule in `.claude/rules/` |
 | A procedure — how to release, how to run migrations | A skill |
 | Anything a linter or type-checker enforces | Nowhere; the tool is the record |
 | A one-off implementation choice inside one module | The code, and a comment if it is surprising |
@@ -57,11 +57,11 @@ a convention that follows from it.
 Record both, in their own layers, and do not duplicate:
 
 - The record explains *why* Postgres, and what it forecloses
-- `CLAUDE.md` or a rule states *what to do* — where migrations live, how they run
+- `AGENTS.md` or a rule states *what to do* — where migrations live, how they run
 - The convention does not restate the rationale; the record does not list the
   conventions
 
-When someone asks "should this go in the ADR or in `CLAUDE.md`?", the answer is
+When someone asks "should this go in the ADR or in `AGENTS.md`?", the answer is
 usually **both, split that way**.
 
 ## 5. Writing one after the fact
@@ -92,3 +92,5 @@ Write the `Proposed` record when it is about to be decided and the write-up is w
 the decision will be made from. That is the point where the format earns its keep:
 Alternatives and Consequences filled in properly is exactly the material a reviewer
 needs.
+
+For each touched directory, read the applicable Codex project instructions from the root to that directory. In each directory use the first nonempty `AGENTS.override.md`, `AGENTS.md`, or configured fallback. Read the rule sources those files name for the touched paths. In an attached project also read the existing TSH pointer in `CLAUDE.md` or `CLAUDE.local.md` when locating its project-checks or knowledge-base records.

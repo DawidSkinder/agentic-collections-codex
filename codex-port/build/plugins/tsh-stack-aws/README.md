@@ -1,69 +1,33 @@
-# TSH Stack: AWS
+# TSH Stack: AWS for Codex
 
-AWS-specific infrastructure guidance: Terraform module patterns with Well-Architected
-defaults, and a full evidence-based cost and tagging audit of a live account.
+AWS-specific infrastructure guidance: Terraform module patterns for VPC, EKS, RDS and S3, Well-Architected defaults, and a full evidence-based AWS cost and tagging audit that reads infrastructure code then validates it against the live account.
 
-Install this alongside [`tsh-platform-engineering`](https://github.com/TheSoftwareHouse/agentic-collections/tree/c6abe8ec81c7e538263425d616d98f66bee65c70/plugins/tsh-platform-engineering), which
-carries the cloud-agnostic half — module structure, state, pipelines, Kubernetes,
-observability, secrets, and the cost framework.
+## Use in a project
 
-## Install
+This plugin is enabled in the standalone collection. Extract the ZIP, run `git init` in the extracted folder, open it as a trusted Codex project and start a fresh chat. Review the project hooks when Codex prompts.
 
-```shell
-/plugin marketplace add TheSoftwareHouse/agentic-collections
-/plugin install tsh-stack-aws@tsh-agentic-collections
+To enable this plugin in another trusted Git repository, run these commands from the **distribution root** containing `codex-port/`. Replace the target path with that repository's path.
+
+```sh
+codex plugin marketplace add .
+python3 codex-port/plugin.py enable tsh-stack-aws --project "/path/to/project"
 ```
 
-Install at **project scope** — this belongs to an AWS repository, not to a person.
-A repository has one cloud; an engineer works across several.
+Register the marketplace once per distribution. Start a fresh chat in the target project after changing plugin state. If you update the package or change its native Codex switch directly, run `python3 codex-port/plugin.py sync tsh-stack-aws --project "/path/to/project"` from the distribution root first.
 
-### Prerequisite
+## AWS documentation
 
-The `aws-documentation` MCP server is a Python package launched with `uvx`. Without
-`uv` that one server fails to start and everything else works:
+The bundled read-only documentation server requires `uvx` on your PATH. Access to live AWS resources, when the workflow calls for it, uses the operator's own credentials.
 
-```shell
-brew install uv          # or: curl -LsSf https://astral.sh/uv/install.sh | sh
-```
+## Skills
 
-## What's in it
+Use the qualified name in a Codex chat.
 
-| Skill | Use for |
-| :-- | :-- |
-| `implementing-aws-terraform` | VPC, EKS, RDS, S3, ALB, Lambda and security-group patterns; encryption, IAM and tagging defaults; provider pinning |
-| `auditing-aws-cost` | Full cost and tag audit — IaC then live API, drift and shadow resources, per-service waste checks, Cost Explorer attribution, saved report |
+- [auditing-aws-cost](skills/auditing-aws-cost/SKILL.md) · `$tsh-stack-aws:auditing-aws-cost`
+- [implementing-aws-terraform](skills/implementing-aws-terraform/SKILL.md) · `$tsh-stack-aws:implementing-aws-terraform`
 
-Invoked as `/tsh-stack-aws:<skill>`.
+## Bundled MCP servers
 
-Release notes live in [`CHANGELOG.md`](CHANGELOG.md).
+`aws-documentation`.
 
-### Bundled MCP servers
-
-The AWS Labs `aws-documentation` server, for current instance families, pricing tiers
-and regional availability. It is read-only. Terraform AWS provider documentation comes
-from `context7`, which `tsh-core` bundles.
-
-**No write-capable AWS API server is bundled.** Live account state is read through the
-`aws` CLI with `describe`, `list` and `get` verbs only, so your own permission rules
-apply to every call.
-
-## Where the line falls
-
-| This plugin | `tsh-platform-engineering` |
-| :-- | :-- |
-| AWS resource patterns and defaults | Terraform module structure, variables, state, Terragrunt, Terratest |
-| AWS service inventory and waste checks | The cost framework: pricing models, tiering, tagging governance |
-| AWS cost report | Pipelines, Kubernetes, observability, secrets |
-| — | Cross-cloud service comparison and multi-cloud topology |
-
-Neither plugin file-links the other — a path across plugins is not stable across
-install modes. Both stand alone, and the model routes on descriptions.
-
-## Contributing
-
-Add a skill as `skills/<skill-name>/SKILL.md`, starting from
-[`templates/SKILL.md`](https://github.com/TheSoftwareHouse/agentic-collections/blob/c6abe8ec81c7e538263425d616d98f66bee65c70/templates/SKILL.md). Read
-[`CLAUDE.md`](https://github.com/TheSoftwareHouse/agentic-collections/blob/c6abe8ec81c7e538263425d616d98f66bee65c70/CLAUDE.md) and
-[`.claude/rules/stack-plugin-conventions.md`](https://github.com/TheSoftwareHouse/agentic-collections/blob/c6abe8ec81c7e538263425d616d98f66bee65c70/.claude/rules/stack-plugin-conventions.md)
-first — the second one carries the rule for what belongs here versus in the discipline
-plugin.
+[Original TSH guide for Claude Code](UPSTREAM-README.md) · [TSH release history](CHANGELOG.md)

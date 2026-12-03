@@ -6,32 +6,13 @@ all. This is the layer most repositories skip, and skipping it is why their
 
 ## 1. Layout
 
-Rules are Markdown files under `.claude/rules/`, discovered recursively, one topic
-per file, named for the topic:
-
-```text
-your-project/
-├── .claude/
-│   ├── AGENTS.md
-│   └── rules/
-│       ├── code-style.md
-│       ├── testing.md
-│       ├── security.md
-│       └── frontend/
-│           └── components.md
-```
-
-Personal rules that apply to every project go in `~/.claude/rules/`. They load
-before project rules, so project rules win.
+Maintain one Markdown rule per concern. Retain the repository's existing location and owner, including a TSH source rule under `.claude/rules/`. For a new rule choose the project's documented reference directory. Place its condition in the active Codex project instructions. Personal guidance belongs in the user's `$CODEX_HOME/AGENTS.md` and is edited only when requested.
 
 ## 2. Scope every rule you can
 
-A rule with no `paths:` frontmatter loads at launch, every session, with the same
-priority as `.claude/AGENTS.md`. That is the same cost as putting the text in
-`AGENTS.md` — moving it into `.claude/rules/` and stopping there buys organisation
-and nothing else.
+For an existing TSH rule, preserve its glob frontmatter. Put an instruction such as “When editing an existing file matching `src/api/**/*.ts`, read `.claude/rules/api.md` first” in the owning `AGENTS.md`. A rule file by itself leaves no active Codex pointer. Keep truly universal requirements in project instructions or point to them unconditionally.
 
-A rule with `paths:` loads only when Claude reads a matching file:
+An example of the shared rule source follows.
 
 ```markdown
 ---
@@ -68,7 +49,7 @@ first the next time only one of them is edited.
 | `src/components/*.tsx` | React components in one directory, not nested |
 | `src/**/*.{ts,tsx}` | Brace expansion across extensions |
 
-Multiple patterns are a YAML list, and any match activates the rule:
+For a rule with multiple patterns, apply the instruction when any one matches.
 
 ```yaml
 ---
@@ -79,92 +60,25 @@ paths:
 ---
 ```
 
-## 4. Two glob traps
+## 4. Check the patterns
 
-**The brace-expansion budget.** Each brace group multiplies the pattern count:
-`src/*.{ts,tsx}` is two patterns, `{a,b}/{c,d}/*.{ts,tsx}` is eight. A rule's whole
-`paths` list shares a budget of 1,000 expanded patterns and 4 MiB. Any pattern that
-would exceed it is used *unexpanded*, so its literal braces match no files and the
-rule silently stops firing. Patterns without braces do not count against the budget.
-Keep brace groups shallow; prefer several plain patterns over one clever nested one.
+Match the globs to real checked-in paths. Exercise each alternative in brace groups, nested directories, and literal brackets. Account for the glob engine used by the local check. If a glob returns zero matches, check for a typo or stale directory. When the rule governs creation of a file that has never existed, route that procedure to a skill.
 
-**Unescaped `[`.** Glob syntax reads `[` as the start of a bracket expression like
-`[abc]`. A pattern containing a `[` that cannot be parsed that way — `photos
-[2024/**` — is invalid and matches nothing. The rule's other patterns keep working,
-which is what makes this hard to spot. Escape a literal bracket as `photos \[2024/**`.
+## 5. Write the rule to stand alone
 
-## 5. Write the rule so it survives on its own
+State each constraint completely and keep the rule short. Put requirements that must hold project-wide in the active root instructions. Make the edit-time rule point to the source of a convention, such as the dictionary, and give the condition for reading it.
 
-A path-scoped rule arrives in context without the rest of the file that triggered
-it, and it is **not** re-injected after `/compact`. Two consequences:
+## 6. Sharing rules
 
-- State the constraint completely. A rule that says "follow the pattern above" has
-  no above.
-- Anything that must hold for an entire long session belongs in root `AGENTS.md`,
-  not here — after compaction this rule is gone until a matching file is read again.
+A team rule needs a versioned source that a fresh clone can read. Verify any symlink on each supported checkout and retain the existing team ownership. Keep private personal references outside the shared setup.
 
-Keep each rule short. The whole point of the layer is that the cost is paid only
-when relevant; a 300-line rule that fires on `**/*.ts` is a `AGENTS.md` in disguise.
+## 7. Verify the rule
 
-## 6. Sharing rules across repositories
-
-`.claude/rules/` follows symlinks, and circular links are handled:
-
-```shell
-ln -s ~/shared-claude-rules .claude/rules/shared
-ln -s ~/company-standards/security.md .claude/rules/security.md
-```
-
-This is convenient for personal use and a poor fit for a team — a symlink into a
-path only some machines have produces silently different behaviour per developer.
-For conventions a team shares, commit the files, or ship them as a plugin so they
-are versioned and installed explicitly.
-
-## 7. Verify the rule actually fires
-
-A path-scoped rule that never triggers looks identical to one that was never
-written. After creating one:
-
-1. **Confirm the glob matches a file that exists today.** Expand it against the
-   working tree and count the hits. Zero is not a passing result.
-2. Start a session and run `codex debug prompt-input` — an unscoped rule should appear under
-   **rendered project instructions** immediately; a scoped one should not.
-3. Ask Claude to read a file matching the glob.
-4. Run `codex debug prompt-input` again and confirm the rule now appears.
-
-When it does not, the glob is the first suspect: check for brace-budget overflow and
-unescaped brackets before anything else. The `InstructionsLoaded` hook logs exactly
-which instruction files loaded and when, which settles it — see
-[`auditing-for-drift.md`](./auditing-for-drift.md).
-
-### A glob that matches nothing is a diagnosis, not just a typo
-
-Step 1 fails in two different ways, and they need opposite fixes.
-
-- **The pattern is wrong** — a typo, a stale directory name, an unescaped `[`. Fix the
-  pattern.
-- **The files do not exist yet**, because the rule describes how to *create* them.
-  That is the timing test from
-  [`choosing-the-layer.md`](./choosing-the-layer.md) §4 reporting a
-  mis-routed instruction. A rule fires when Claude reads a matching file, so it can
-  never reach the moment a file is being written. **Move that guidance to a skill.**
-
-The second case is the one that survives review, because the rule reads perfectly and
-its glob looks reasonable. Counting the matches is what exposes it.
+1. Confirm every predicate matches at least one existing file. Check an unrelated path as a negative example.
+2. Run `codex debug prompt-input` from the root and relevant package directory. Find the instruction that names both the path condition and the rule.
+3. For an existing matching file, follow that instruction and confirm the referenced source is readable. For an unrelated path, confirm the instruction does not apply.
+4. Distinguish a typo or obsolete glob from guidance needed at creation time. Fix the former and put the latter in the creation skill.
 
 ## Sources
 
-Claude Code documentation, verified 2026-08-17:
-
-- [How Claude remembers your project](https://code.claude.com/docs/en/memory) — see
-  *Organize rules with `.claude/rules/`* and *Path-specific rules*
-
-**This is the most version-sensitive reference in the skill.** Several claims above are
-tied to specific releases and will drift: the **1,000-expanded-pattern and 4 MiB brace
-budget**, the behaviour of an **unescaped `[`** (changed in v2.1.207), **symlinked-path
-matching** (v2.1.198), the brace-overflow crash fixed in v2.1.217, and whether
-on-demand rules load when `project` is excluded from `--setting-sources` (changed in
-v2.1.211). Check the documentation before trusting any of them against a Claude Code
-version other than the one that was current when this was written. Where the two
-disagree, **the documentation is right** — treat a mismatch as a signal to update this
-file, not as a defect in the tool.
+[Codex project instruction discovery](https://developers.openai.com/codex/guides/agents-md/)

@@ -2,6 +2,8 @@
 
 A standalone Codex port of The Software House’s Agentic Collections. This repository includes the upstream workflow sources, the port builder, 16 ready-built plugins, 19 native role definitions, and the fixture tests. The port follows TSH’s workflow steps and human approval gates. Its verification report describes tested paths and host differences. [Upstream project](https://github.com/TheSoftwareHouse/agentic-collections) · [Upstream revision](https://github.com/TheSoftwareHouse/agentic-collections/tree/c6abe8ec81c7e538263425d616d98f66bee65c70) · [MIT license](LICENSE)
 
+[AGENTS.md](AGENTS.md) contains the project instructions Codex loads. [CLAUDE.md](CLAUDE.md) is the original TSH source guidance.
+
 ## Open in Codex
 
 1. Clone this repository and open its root folder as a trusted local Codex project. If you received a ZIP, extract it, open a terminal in the extracted folder and run `git init` once. The repository-level review hooks use Git.

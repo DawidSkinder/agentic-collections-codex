@@ -6,7 +6,7 @@ The ready-built packages are tracked in this standalone repository. See the [ins
 
 ## Using the installed project
 
-Open a fresh Codex chat inside this trusted repository. The [project configuration](../.codex/config.toml) selects the collection for this project. The upstream project instructions load from `CLAUDE.md`. Start an explicit TSH workflow by naming it and supplying the material it should use.
+Open a fresh Codex chat inside this trusted repository. The [project configuration](../.codex/config.toml) selects the collection for this project. Codex loads [AGENTS.md](../AGENTS.md) at the root. [CLAUDE.md](../CLAUDE.md) preserves the original TSH source conventions. Start an explicit TSH workflow by naming it and supplying the material it should use.
 
 ```text
 $tsh-product-management:explore-materials specifications/inputs/workshop.md
@@ -54,6 +54,7 @@ python3 codex-port/test-port.py
 python3 codex-port/test-close-workshop.py
 python3 codex-port/test-worker-policy.py
 python3 codex-port/test-context-wiring.py
+python3 -B codex-port/test-context-guidance.py --native
 python3 codex-port/test-plugin-roles.py --native
 python3 codex-port/test-approval-forms.py --native
 python3 codex-port/test-jira-terminal.py

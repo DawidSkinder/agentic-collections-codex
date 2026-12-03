@@ -28,7 +28,7 @@ Every invariant cites one. In order of authority:
 | Source | Note |
 | --- | --- |
 | Written client or contractual requirements in the repository | A security annex, a compliance target, a data-residency requirement |
-| `CLAUDE.md` or `AGENTS.md` hard rules | Already binding; the skill turns them into review checks and cites their numbers |
+| the effective Codex instruction file hard rules | Already binding; the skill turns them into review checks and cites their numbers |
 | Decision records with status `Accepted` | Only `Accepted` binds. Cite the record; never cite a `Proposed`, `Rejected` or `Superseded` one as a rule |
 | `SECURITY.md` or a security policy | Disclosure process is out of scope; technical rules are in |
 | Guard scripts and CI checks that enforce a rule | A script that fails the build on a wildcard IAM action is the team writing the rule down |
@@ -88,7 +88,7 @@ review never applies fewer invariants than before the run.
 **Project-wide invariants are marked, and drafted for the shared plugin.** The
 knowledge base ships `plugins/<slug>-shared`, whose README states the sharing rule: a
 skill needed by more than one role or repository of the project lives there; one
-needed by a single repository stays in that repository's `.claude/`; ties go to the
+needed by a single repository stays in that repository's `.agents/skills/`; ties go to the
 code repository.
 
 - Ask, in one batch, which invariants hold for more than one repository of the

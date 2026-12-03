@@ -68,6 +68,25 @@ class LifecycleTests(unittest.TestCase):
             self.assertFalse(first.exists())
             self.assertEqual(second.read_text(), "changed externally")
 
+    def test_native_startup_loads_the_distribution_instructions(self):
+        if not NATIVE:
+            self.skipTest("use --native to check the installed CLI")
+        repo = PORT.parent.resolve()
+        with tempfile.TemporaryDirectory() as temp:
+            profile, env = profile_env(Path(temp).resolve())
+            catalog = bundled_model_catalog(profile, env)
+            (profile / "config.toml").write_text(
+                f"model_catalog_json={json.dumps(str(catalog))}\n"
+                '[features]\nremote_plugin=false\napps=false\n'
+                f'[projects.{json.dumps(str(repo))}]\ntrust_level="trusted"\n'
+            )
+            output = subprocess.check_output(["codex", "debug", "prompt-input"],
+                                             cwd=repo, env=env, text=True, timeout=45)
+            prompt = json.dumps(json.loads(output))
+            for filename, expected in (("AGENTS.md", True), ("CLAUDE.md", False)):
+                document = json.dumps((repo / filename).read_text().strip())[1:-1]
+                self.assertEqual(document in prompt, expected, filename)
+
     def test_native_first_session_after_each_toggle(self):
         if not NATIVE:
             self.skipTest("Pass --native to exercise the installed Codex CLI")

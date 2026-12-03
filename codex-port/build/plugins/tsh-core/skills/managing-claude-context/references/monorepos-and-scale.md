@@ -39,11 +39,11 @@ and when it loads.
 
 | Approach | File location | Loads when | Use when |
 | --- | --- | --- | --- |
-| Per-directory `AGENTS.md` | Inside the directory, beside its code | At launch if started from that directory; on demand when Claude reads a file there | The directory's owners maintain their own conventions and want them versioned with the code |
-| Path-scoped rule in `.claude/rules/` | Central `.claude/` at the repo root | When Claude works with a file matching `paths:` | Conventions are maintained centrally, or one rule applies to many scattered paths |
+| Per-directory `AGENTS.md` | Inside the directory, beside its code | When it is on the launch directory chain, or explicitly read for work there | The directory's owners maintain their own conventions and want them versioned with the code |
+| Centrally owned path-scoped rule | The project’s shared rules directory | When the active instruction directs Codex to the rule for a matching file | Conventions are maintained centrally, or one rule applies to many scattered paths |
 
 **The deciding question is ownership, not file count.** A rule the platform team
-maintains for everyone belongs in `.claude/rules/`, however many directories it
+maintains for everyone belongs in the shared rules directory, however many directories it
 touches. A convention the payments team owns belongs in `packages/payments/AGENTS.md`,
 where their reviewers will see it change.
 
@@ -51,74 +51,24 @@ Two secondary tie-breakers, when ownership does not decide it:
 
 - A convention that follows a *file type* wherever it appears — every `*.test.ts` in
   the repo — is a rule. A convention that follows a *place* is a nested file.
-- A nested `AGENTS.md` loads for any file in its subtree; a rule fires only on its
-  glob. When the constraint is about one file type inside one package, the rule is
+- Directory guidance applies throughout its subtree. Scope a central rule to specific path patterns. When the constraint is about one file type inside one package, the rule is
   the sharper instrument.
 
-## 3. Where you start Claude changes what loads
+## 3. Working-directory scope
 
-| Start from | File access | `AGENTS.md` loaded at launch |
-| --- | --- | --- |
-| Repository root | Every file | Root only; subdirectory files load on demand |
-| A package directory | That subtree, until you grant more | That directory's plus every ancestor's |
+Starting in `packages/api/` includes the applicable root and API instructions. From the root, read the effective instructions for any deeper target directory before working there. Scope belongs to the task directory and the actual files. File-read permissions come from the active sandbox. Compare `codex debug prompt-input` at the root and in the package to see the startup difference.
 
-Starting from `packages/api/` loads the root file and `packages/api/AGENTS.md`, and
-never loads `packages/web/AGENTS.md`. This is the cheapest scoping mechanism
-available and it needs no configuration — recommend it before recommending settings.
+## 4. Focusing on a package
 
-Note that `.claude/settings.json` is **not** inherited the way `AGENTS.md` is: it
-loads only from the directory you start in. A root settings file does not apply when
-you start from a package.
-
-## 4. Excluding packages you never touch
-
-When you do start from the root, every subdirectory's `AGENTS.md` loads as soon as
-Claude reads a file there. `claudeMdExcludes` skips files by glob, matched against
-absolute paths:
-
-```json
-{
-  "claudeMdExcludes": [
-    "**/packages/web/**"
-  ]
-}
-```
-
-Useful patterns: `"**/packages/*/AGENTS.md"` excludes every package's file while
-keeping the root; `"**/packages/legacy-*/**"` excludes by name including rules.
-
-Put this in `.claude/settings.local.json` when it is your preference rather than the
-team's, and add that file to your gitignore. The list is static, not a per-task
-switch — to focus on a different package tomorrow, start Claude from that package
-instead of editing exclusions. Managed policy files cannot be excluded.
+Open a fresh Codex session at the package you need. Keep unrelated package guidance in its own directory. Preserve global policy and team instructions, and check the actual scope of any configuration before proposing a change.
 
 ## 5. Per-directory skills
 
-Any subdirectory can carry skills scoped to its own stack in
-`<subdir>/.agents/skills/`. They load on demand, so a package's tooling costs
-nothing during work elsewhere. Commit them beside that area's code.
+The repository can keep package-owned skills in `<subdir>/.agents/skills/` and shared skills in root `.agents/skills/`. Inspect the skill inventory from the package's working directory. For guidance specific to a file pattern, name that condition and when to load the skill in the appropriate project instructions.
 
-A skill in the repository root's `.agents/skills/` can be scoped by file pattern
-instead of by placement, using `paths:` frontmatter — the right shape for something
-like a migration skill that applies to `**/migrations/**` wherever they appear.
+## 6. Skill listings at scale
 
-## 6. Skill listings get crowded at scale
-
-Claude routes by reading every discovered skill's name and description. Starting
-from the root, skills accumulate from every subdirectory Claude touches during the
-session, which can reach the hundreds. Names always load, but descriptions are
-shortened when the listing overflows its budget — and shortening strips the keywords
-routing depends on.
-
-Practical consequences for a large repository:
-
-- Keep descriptions short and lead with the words a request would actually contain
-- Put skills many directories share in the root `.agents/skills/`, so they load from
-  any starting directory
-- When shared skills need version history or must work across repositories, ship
-  them as a plugin — plugin skills are namespaced `plugin-name:skill-name` and never
-  collide with per-directory skills
-- `/doctor` estimates the listing's context cost and names its biggest contributors
+Lead skill descriptions with the words used in real requests. Keep shared procedures at the root and publish reusable versioned procedures in plugins. Native plugin skills use names such as `$tsh-core:managing-claude-context`. Check the skill inventory and startup prompt from the intended working directory.
 
 ## 7. When layering stops scaling
 
@@ -128,21 +78,8 @@ Move reference content out of always-loaded memory files into mechanisms that lo
 on demand — skills for procedures, a plugin for versioned bundles a platform team
 maintains centrally.
 
-A `SessionStart` hook can close the discovery gap that creates: anything it prints
-to stdout enters context before the first prompt, so a script can map the launch
-directory to the plugin that area's owners maintain and tell Claude to mention it.
+If the repository already uses a trusted Codex startup hook for scoped context, verify its output in a fresh session.
 
 ## Sources
 
-Claude Code documentation, verified 2026-08-17:
-
-- [Monorepos and large repos](https://code.claude.com/docs/en/large-codebases)
-- [How Claude remembers your project](https://code.claude.com/docs/en/memory) — nested
-  file discovery and `claudeMdExcludes`
-
-Three things above ship on Claude Code's release cadence and will drift: **which files
-load at launch versus on demand** as you move the start directory, the
-**`claudeMdExcludes`** glob semantics and the settings layers it merges across, and the
-`SessionStart` hook behaviour. Where the documentation disagrees with this reference,
-**the documentation is right** — treat a mismatch as a signal to update this file, not
-as a defect in the tool.
+[Codex project instruction discovery](https://developers.openai.com/codex/guides/agents-md/)

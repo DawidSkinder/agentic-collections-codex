@@ -1,68 +1,33 @@
-# TSH Stack: GCP
+# TSH Stack: GCP for Codex
 
-GCP-specific infrastructure guidance: Terraform module patterns with Architecture
-Framework defaults, and a full evidence-based cost and labelling audit of a live
-project.
+GCP-specific infrastructure guidance: Terraform module patterns for VPC, GKE, Cloud SQL, Cloud Storage and Cloud Run, Workload Identity and CMEK defaults, and a full evidence-based GCP cost and labelling audit that reads infrastructure code then validates it against the live project.
 
-Install this alongside [`tsh-platform-engineering`](https://github.com/TheSoftwareHouse/agentic-collections/tree/c6abe8ec81c7e538263425d616d98f66bee65c70/plugins/tsh-platform-engineering), which
-carries the cloud-agnostic half — module structure, state, pipelines, Kubernetes,
-observability, secrets, and the cost framework.
+## Use in a project
 
-## Install
+This plugin is enabled in the standalone collection. Extract the ZIP, run `git init` in the extracted folder, open it as a trusted Codex project and start a fresh chat. Review the project hooks when Codex prompts.
 
-```shell
-/plugin marketplace add TheSoftwareHouse/agentic-collections
-/plugin install tsh-stack-gcp@tsh-agentic-collections
+To enable this plugin in another trusted Git repository, run these commands from the **distribution root** containing `codex-port/`. Replace the target path with that repository's path.
+
+```sh
+codex plugin marketplace add .
+python3 codex-port/plugin.py enable tsh-stack-gcp --project "/path/to/project"
 ```
 
-Install at **project scope** — this belongs to a GCP repository, not to a person.
-A repository has one cloud; an engineer works across several.
+Register the marketplace once per distribution. Start a fresh chat in the target project after changing plugin state. If you update the package or change its native Codex switch directly, run `python3 codex-port/plugin.py sync tsh-stack-gcp --project "/path/to/project"` from the distribution root first.
 
-## What's in it
+## Google Cloud prerequisites
 
-| Skill | Use for |
-| :-- | :-- |
-| `implementing-gcp-terraform` | VPC with secondary ranges, GKE with Workload Identity and Dataplane V2, Cloud SQL on private IP, Cloud Storage, Cloud Run, Pub/Sub, Secret Manager, Cloud Armor |
-| `auditing-gcp-cost` | Full cost and label audit — IaC then live API, drift and shadow resources, per-service waste checks, billing-export attribution, saved report |
+The bundled servers start through `npx`. The gcloud server needs the Google Cloud CLI and the operator's own credentials for live project data. The TSH workflows use it to inspect project state.
 
-Invoked as `/tsh-stack-gcp:<skill>`.
+## Skills
 
-Release notes live in [`CHANGELOG.md`](CHANGELOG.md).
+Use the qualified name in a Codex chat.
 
-### Bundled MCP servers
+- [auditing-gcp-cost](skills/auditing-gcp-cost/SKILL.md) · `$tsh-stack-gcp:auditing-gcp-cost`
+- [implementing-gcp-terraform](skills/implementing-gcp-terraform/SKILL.md) · `$tsh-stack-gcp:implementing-gcp-terraform`
 
-| Server | Purpose | Can mutate |
-| :-- | :-- | :-- |
-| `gcp-gcloud` | Live project state through `gcloud` | **Yes** |
-| `gcp-observability` | Monitoring and logging configuration | Read-oriented |
-| `gcp-storage` | Cloud Storage bucket inspection | Read-oriented |
+## Bundled MCP servers
 
-Terraform Google provider docs, machine types and pricing tiers come from `context7`,
-which `tsh-core` bundles.
+`gcp-gcloud`, `gcp-observability`, `gcp-storage`.
 
-**`gcp-gcloud` can run mutating `gcloud` commands.** Nothing in this plugin does — both
-skills are restricted to `list`, `describe` and `get`. That restriction is an
-instruction, not a technical guarantee; if you need a hard boundary, drop the server
-from `.mcp.json` and let the skills fall back to the `gcloud` CLI through Bash, where
-your own permission rules apply.
-
-## Where the line falls
-
-| This plugin | `tsh-platform-engineering` |
-| :-- | :-- |
-| GCP resource patterns and defaults | Terraform module structure, variables, state, Terragrunt, Terratest |
-| GCP service inventory and waste checks | The cost framework: pricing models, tiering, labelling governance |
-| GCP cost report | Pipelines, Kubernetes, observability, secrets |
-| — | Cross-cloud service comparison and multi-cloud topology |
-
-Neither plugin file-links the other — a path across plugins is not stable across
-install modes. Both stand alone, and the model routes on descriptions.
-
-## Contributing
-
-Add a skill as `skills/<skill-name>/SKILL.md`, starting from
-[`templates/SKILL.md`](https://github.com/TheSoftwareHouse/agentic-collections/blob/c6abe8ec81c7e538263425d616d98f66bee65c70/templates/SKILL.md). Read
-[`CLAUDE.md`](https://github.com/TheSoftwareHouse/agentic-collections/blob/c6abe8ec81c7e538263425d616d98f66bee65c70/CLAUDE.md) and
-[`.claude/rules/stack-plugin-conventions.md`](https://github.com/TheSoftwareHouse/agentic-collections/blob/c6abe8ec81c7e538263425d616d98f66bee65c70/.claude/rules/stack-plugin-conventions.md)
-first — the second one carries the rule for what belongs here versus in the discipline
-plugin.
+[Original TSH guide for Claude Code](UPSTREAM-README.md) · [TSH release history](CHANGELOG.md)

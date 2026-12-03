@@ -7,24 +7,7 @@ report what changed, and never replace it wholesale.
 
 ## 1. Establish what actually loads
 
-Guessing what is in context is the main reason audits reach wrong conclusions.
-
-1. Run `codex debug prompt-input` and record everything under **rendered project instructions**.
-2. Compare that against what exists on disk: nested `AGENTS.md` files, every file in
-   `.claude/rules/`, `~/.claude/rules/`, `CLAUDE.local.md`.
-3. Account for every difference. A file on disk that never appears is either
-   path-scoped and untriggered, excluded by `claudeMdExcludes`, or in a location
-   Claude Code does not read.
-
-The `InstructionsLoaded` hook settles any remaining question — it logs exactly which
-instruction files loaded, when, and why. It is the right tool for debugging a
-path-scoped rule that appears to do nothing.
-
-Run `/doctor` as well. It estimates the skill listing's context cost, names its
-biggest contributors, and proposes trims for a committed `AGENTS.md`: it cuts what
-Claude can derive from the codebase — directory layouts, dependency lists,
-architecture overviews — and keeps pitfalls, rationale and conventions that differ
-from tool defaults. Treat its proposals as a candidate list, not a patch to apply.
+From the real working directory render `codex debug prompt-input`. Record the project's effective global, root and closer instructions. Compare with the files on disk, including override files, declared fallback names, the byte limit, and any migration or client-local sources. Check applicable conditional rule pointers and their targets. Render a fresh prompt from an affected package when auditing package scope. Record anything absent and why. Inspect the active skills' descriptions and the rendered catalog for truncation.
 
 ## 2. Verify every claim
 
@@ -75,8 +58,7 @@ Check for conflicts between:
 - A memory file and the linter configuration
 - A memory file and an accepted decision record
 
-Nested files *add* to the root file and can never override it, so a nested file that
-tries to reverse a root instruction is always a bug — fix the root, or scope it.
+Closer instructions can refine root guidance. Confirm each difference is deliberate and has the right ownership and scope.
 
 ## 5. Re-home rather than delete
 
@@ -86,7 +68,7 @@ something true but misplaced, run it through
 
 | Symptom | Likely fix |
 | --- | --- |
-| Root file over 200 lines | Move per-file-type conventions to `.claude/rules/` with `paths:` |
+| Root file over 200 lines | Move per-file-type conventions to scoped rules and link their predicates from the instructions |
 | Root file has per-package sections | Split into nested `AGENTS.md` — see [`monorepos-and-scale.md`](./monorepos-and-scale.md) |
 | A long procedure in `AGENTS.md` | Move to a skill |
 | A rule with no `paths:` | Add a glob, or move it to `AGENTS.md` where readers look |
@@ -97,19 +79,16 @@ something true but misplaced, run it through
 
 ## 6. When the instruction is ignored rather than wrong
 
-"Claude keeps ignoring our convention" usually has one of four causes, in
+"Codex keeps ignoring our convention" usually has one of four causes, in
 descending order of likelihood:
 
-1. **It never loaded.** Confirm with `codex debug prompt-input` before anything else.
+1. **It never loaded.** Check the rendered instructions and conditional pointers before anything else.
 2. **It is too vague to evaluate.** "Format properly" cannot be checked; "use
    2-space indentation" can.
 3. **Something contradicts it**, so the model is picking the other one.
-4. **It was lost to compaction.** Root `AGENTS.md` is re-read from disk and
-   re-injected after `/compact`. Nested files and path-scoped rules are not — they
-   reload only when a matching file is next read. An instruction that must survive a
-   long session belongs in the root file.
+4. **The working scope or context changed.** Re-open the effective instructions and any applicable rules. Preserve requirements that govern the entire project at the root.
 
-rendered project instructions are context, not enforcement. When something must hold regardless of
+Memory files are context, not enforcement. When something must hold regardless of
 what the model decides, the answer is a `PreToolUse` hook, not stronger wording.
 Rewriting a rule in capitals is not a fix.
 
@@ -117,9 +96,8 @@ Rewriting a rule in capitals is not a fix.
 
 - **Review memory files in pull requests.** They are the only documentation the
   model reads on every task, and they drift exactly as fast as they are unreviewed.
-- **A `Stop` hook can propose updates.** It receives the session transcript path
-  when Claude finishes responding, so a script can review the session and suggest
-  `AGENTS.md` changes while the gap that exposed them is still fresh.
+- **Review suggested updates with the team.** If the project already uses a review hook, confirm its Codex configuration and trust before relying on its output.
+
 - **Re-audit after major model releases**, targeting the workaround rules from
   section 3 first.
 
@@ -155,18 +133,4 @@ not the code, and no amount of reading `src/` recovers it.
 
 ## Sources
 
-Claude Code documentation, verified 2026-08-17:
-
-- [How Claude remembers your project](https://code.claude.com/docs/en/memory) — the
-  troubleshooting section, and what `/doctor` proposes trimming
-- [Hooks reference](https://code.claude.com/docs/en/hooks) — the `InstructionsLoaded`
-  and `Stop` events
-
-Three things above ship on Claude Code's release cadence and will drift: **`/doctor`'s
-trim check** (added in v2.1.206), the **`InstructionsLoaded` hook** used in §1 to settle
-what loaded, and the **`Stop` hook's** transcript payload used in §7. The compaction
-behaviour in §6 — root `AGENTS.md` re-injected, nested files and scoped rules not — is
-the claim most worth re-checking, because the audit conclusions in this file depend on
-it. Where the documentation disagrees with this reference, **the documentation is
-right** — treat a mismatch as a signal to update this file, not as a defect in the
-tool.
+[Codex project instruction discovery](https://developers.openai.com/codex/guides/agents-md/)

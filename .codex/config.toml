@@ -1,5 +1,3 @@
-project_doc_fallback_filenames = ["CLAUDE.md"]
-
 [plugins."tsh-core@tsh-agentic-collections-codex"]
 enabled = true
 

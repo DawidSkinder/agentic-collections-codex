@@ -1,75 +1,25 @@
-# TSH Stack: Python
+# TSH Stack: Python for Codex
 
-TSH conventions for modern Python 3.12+ — general implementation and review
-practices, and data modeling with Pydantic v2, dataclasses, SQLModel, and
-SQLAlchemy 2.0.
+TSH conventions for modern Python 3.12+: general implementation and review practices, and Pydantic v2/dataclass/SQLModel/SQLAlchemy 2.0 data modeling.
 
-This is a **stack** plugin, not a discipline plugin. Install it into the
-projects that run on Python, at `project` scope, so it travels with the repo —
-the repo already knows what it runs on. Your discipline plugin
-(`tsh-product-engineering` and friends) travels with **you**, at `user` scope,
-and so does `tsh-core`.
+## Use in a project
 
-## Install
+This plugin is enabled in the standalone collection. Extract the ZIP, run `git init` in the extracted folder, open it as a trusted Codex project and start a fresh chat. Review the project hooks when Codex prompts.
 
-```shell
-/plugin marketplace add TheSoftwareHouse/agentic-collections
-/plugin install tsh-stack-python@tsh-agentic-collections
+To enable this plugin in another trusted Git repository, run these commands from the **distribution root** containing `codex-port/`. Replace the target path with that repository's path.
+
+```sh
+codex plugin marketplace add .
+python3 codex-port/plugin.py enable tsh-stack-python --project "/path/to/project"
 ```
 
-## What's in it
+Register the marketplace once per distribution. Start a fresh chat in the target project after changing plugin state. If you update the package or change its native Codex switch directly, run `python3 codex-port/plugin.py sync tsh-stack-python --project "/path/to/project"` from the distribution root first.
 
-| Skill | Invoke | Covers |
-| :-- | :-- | :-- |
-| `writing-modern-python` | `/tsh-stack-python:writing-modern-python` | General Python 3.12+ practice: typing and PEP 695 generics, structural typing, module layout, control-flow idioms, structured concurrency with `asyncio.TaskGroup`, exception handling, logging, and the `uv`/Ruff/`ty`/pytest workflow |
-| `writing-data-models` | `/tsh-stack-python:writing-data-models` | Pydantic v2, dataclass, SQLModel, and SQLAlchemy 2.0 data modeling: architectural boundaries, modern Pydantic syntax, validation/aliasing/adapters, serialization and file I/O, SQLModel/SQLAlchemy bridging, and immutability/performance constraints |
+## Skills
 
-Both skills are model-invocable — Claude loads them when the work matches
-their description, so you don't have to remember to type the command.
+Use the qualified name in a Codex chat.
 
-The two are designed to work together: `writing-modern-python` explicitly
-delegates dataclass, Pydantic, ORM, and serialization decisions to
-`writing-data-models`, and links to it directly. Because they ship in the
-same plugin, that link always resolves.
+- [writing-data-models](skills/writing-data-models/SKILL.md) · `$tsh-stack-python:writing-data-models`
+- [writing-modern-python](skills/writing-modern-python/SKILL.md) · `$tsh-stack-python:writing-modern-python`
 
-See [`CHANGELOG.md`](CHANGELOG.md) for what changed in each version. Updates
-arrive with `/plugin update`.
-
-## Not covered yet
-
-Deliberate gaps, so they read as scope rather than oversight:
-
-- **Pandas** — DataFrame manipulation, dtypes, and vectorized workflows have
-  no skill of their own yet.
-- **Pandera** — DataFrame schema validation has no skill of their own yet.
-- **Web framework guidance** — FastAPI, Django, and Flask have no skill of
-  their own; `writing-data-models` covers the Pydantic/SQLModel layer
-  underneath them.
-
-## Scope
-
-The routing question for this plugin is *would this guidance change if the
-project switched language or framework?* If yes, it belongs here. If it would
-change when the **reader** switched job, it belongs in a discipline plugin
-instead.
-
-## Contributing
-
-Add a skill as `skills/<skill-name>/SKILL.md`, with supporting detail in
-`skills/<skill-name>/references/<topic>.md`. Start from
-[`templates/SKILL.md`](https://github.com/TheSoftwareHouse/agentic-collections/blob/c6abe8ec81c7e538263425d616d98f66bee65c70/templates/SKILL.md) and read
-[`CLAUDE.md`](https://github.com/TheSoftwareHouse/agentic-collections/blob/c6abe8ec81c7e538263425d616d98f66bee65c70/CLAUDE.md) for the conventions and the local test loop.
-
-Shipping a change means bumping `version` in
-[`.claude-plugin/plugin.json`](https://github.com/TheSoftwareHouse/agentic-collections/blob/c6abe8ec81c7e538263425d616d98f66bee65c70/plugins/tsh-stack-python/.claude-plugin/plugin.json) and adding a
-[`CHANGELOG.md`](CHANGELOG.md) entry in the same commit — without the bump,
-`/plugin update` tells teammates they are already up to date and your change
-never reaches them.
-
-Two rules that bite hardest here:
-
-- **Skill names carry no framework version.** The name is the invocation
-  command, so pinning a version forces a rename on every upgrade.
-- **Reference only files inside this plugin**, by relative path. A skill
-  cannot reliably read another plugin's files, because that plugin may not be
-  installed — and the failure is a silent dead link, not an error.
+[Original TSH guide for Claude Code](UPSTREAM-README.md) · [TSH release history](CHANGELOG.md)

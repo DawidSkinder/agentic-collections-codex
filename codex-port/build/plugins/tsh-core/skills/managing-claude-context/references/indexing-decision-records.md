@@ -1,8 +1,8 @@
 # Indexing decision records
 
 Use this reference when wiring architecture decision records into context, or when
-a repository has decisions written down that Claude never finds. The problem is
-almost never that the ADRs are missing. It is that nothing tells Claude they exist.
+a repository has decisions written down that Codex never finds. The problem is
+almost never that the ADRs are missing. It is that nothing tells Codex they exist.
 
 ## 1. What this layer is for
 
@@ -28,7 +28,7 @@ docs/
     └── 0003-replace-rest-with-graphql.md
 ```
 
-`docs/decisions/` is this skill's **default**, not a requirement of Claude Code. A
+`docs/decisions/` is this skill's **default**, not a requirement of Codex. A
 repository already keeping ADRs in `docs/adr/`, `architecture/decisions/` or a wiki
 keeps them there — point the index at the real location and change nothing else.
 The wiring in section 4 is the part that is non-negotiable.
@@ -68,7 +68,7 @@ Four properties matter more than the exact formatting:
 
 - **The binding note goes at the top**, above the table. It is the one line that
   makes the status column mean something to a reader who arrives mid-task.
-- **Tags carry the routing.** They are what lets Claude decide a database task means
+- **Tags carry the routing.** They are what lets Codex decide a database task means
   reading 0001. Tag with the words a task would use, not with a taxonomy.
 - **Descriptions state the decision, not the deliberation.** "PostgreSQL is the
   primary datastore", never "evaluating datastore options".
@@ -107,11 +107,7 @@ persistence, module boundaries or the API surface, read the index and follow onl
 records with status `Accepted`. Other statuses are history, not constraints.
 ```
 
-**The backticks are load-bearing.** Written bare as `@docs/decisions/README.md`, the
-path becomes an import: the whole index expands into context at launch, in full, and
-follows its own imports up to four hops. That is the opposite of what this layer is
-for. Import parsing skips Markdown code spans, so the backticked form stays literal
-and is read on demand.
+Keep the pointer in backticks. Use an explicit read instruction so the full index stays in its own file and is consulted when relevant.
 
 Pair the pointer with a condition, as above. A bare mention gets skimmed; a sentence
 naming when to read the index gives the model something to act on.

@@ -23,7 +23,7 @@ codebase or a named part of it, not one diff. Report findings; never fix code.
   — broken access control, injection, sensitive-data exposure and the rest. This skill
   applies those classes across a whole surface instead of a single change.
 - **The project's own security rules outrank this skill.** A client ruleset, a
-  `SECURITY.md`, a project security-invariant skill (named in `CLAUDE.md`'s
+  `SECURITY.md`, a project security-invariant skill (named in `AGENTS.md`'s
   `tsh:project-checks` block or in the skill listing), or a stated conformance target
   is applied first; this audit fills what it leaves unstated.
 - **A named standard extends the baseline on request.** When the ask names a bar —
@@ -134,3 +134,5 @@ Ships in this plugin — if this skill loaded, it is installed.
   change set; shares the baseline class catalog this audit applies across a surface.
 - [`discovering-technical-context`](../discovering-technical-context/SKILL.md) —
   establishes the project conventions and security rules the audit judges against.
+
+For each touched directory, read the applicable Codex project instructions from the root to that directory. In each directory use the first nonempty `AGENTS.override.md`, `AGENTS.md`, or configured fallback. Read the rule sources those files name for the touched paths. In an attached project also read the existing TSH pointer in `CLAUDE.md` or `CLAUDE.local.md` when locating its project-checks or knowledge-base records.

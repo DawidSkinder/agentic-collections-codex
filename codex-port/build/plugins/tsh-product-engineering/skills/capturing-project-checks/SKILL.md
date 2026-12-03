@@ -18,8 +18,8 @@ Every skill in this plugin defers to the project's own commands and security rul
 but a project rarely writes them down where a session can find them. Without a plan,
 each review, fix or audit re-derives the checks from scratch, and the project's
 security rules stay in people's heads. This skill records both as **project skills**
-— procedures, so a skill rather than `CLAUDE.md`, by tsh-core's own layer predicate —
-and names them in `CLAUDE.md` so every session finds them.
+— procedures, so a skill rather than the active `AGENTS.md`, by tsh-core's own layer predicate —
+and names them in the effective Codex instruction file so every session finds them.
 
 It records what the repository already holds. It does not decide what the checks or
 the rules *should* be.
@@ -33,11 +33,11 @@ the rules *should* be.
   tracked skill is not edited at all.
 - What CI runs is the source of truth for the full gate. A local command that runs
   less than CI is recorded as a subset, never as the gate.
-- `CLAUDE.md` or `AGENTS.md` hard rules, `Accepted` decision records, `SECURITY.md` and written
+- the effective Codex instruction file hard rules, `Accepted` decision records, `SECURITY.md` and written
   client requirements are the sources of security invariants. The code shows how
   things are done today, not what must stay true; an invariant seen only in code is a
   candidate the user confirms.
-- `CLAUDE.md` and `.claude/rules/` in general belong to `managing-claude-context`.
+- Project instructions and scoped rules in general belong to `managing-claude-context`.
   This skill writes only its own fenced block there.
 - **A repository attached to a project knowledge base** (a `tsh:project-context`
   block in `CLAUDE.md` or `CLAUDE.local.md`) keeps its decision records there. This
@@ -57,9 +57,9 @@ the rules *should* be.
 
 | Severity | Rule |
 | --- | --- |
-| MUST | Read `CLAUDE.md`, `CLAUDE.local.md`, `.claude/settings.json` and `.claude/settings.local.json` from disk before anything else, and follow what `CLAUDE.md` imports or links to (often `@AGENTS.md`, or a symlink to it): that file holds the instructions. The fence markers are HTML comments, which are stripped from the copy already in context, so only the file shows them. A `tsh:project-context` block, or an enabled `<slug>-shared@<slug>-context` plugin, marks an attached repository; found only in the `.local` files, it marks one the team may not commit to. In a linked worktree (`.git` is a file), read the four files in the main checkout too, the first entry of `git worktree list`: the `.local` files exist only there. |
+| MUST | For each touched directory, read the applicable Codex project instructions from the root to that directory. In each directory use the first nonempty `AGENTS.override.md`, `AGENTS.md`, or configured fallback. Read the rule sources those files name for the touched paths. In an attached project also read the existing TSH pointer in `CLAUDE.md` or `CLAUDE.local.md` when locating its project-checks or knowledge-base records. Read the effective instructions and both existing TSH pointer files from disk, including all fence markers and record lines. Read `.codex/config.toml`, `.claude/settings.json` and `.claude/settings.local.json` for the recorded attachment choice. A `tsh:project-context` block, or an enabled `<slug>-shared@<slug>-context` plugin, marks an attached repository; found only in the `.local` files, it marks one the team may not commit to. In a linked worktree (`.git` is a file), read the same files in the main checkout too, the first entry of `git worktree list`: the `.local` files exist only there. |
 | MUST | Inventory before writing: `.agents/skills/`, an existing `tsh:project-checks` block, CI workflows, task runners, test configuration, `docs/decisions/`, `SECURITY.md`. Report it before changing anything. |
-| MUST | Read a command before running it: the script or job it expands to, the environment it resolves (`.env`, exported variables, CI secrets) and the traps `CLAUDE.md` or the README name. A pipeline job that deploys, publishes or applies is never part of the gate and is never run. |
+| MUST | Read a command before running it: the script or job it expands to, the environment it resolves (`.env`, exported variables, CI secrets) and the traps the effective project instructions or README name. A pipeline job that deploys, publishes or applies is never part of the gate and is never run. |
 | MUST | Run every check command before writing it down, unless it writes (next rows), is destructive, costs money, needs a service or credential that is not available, or reaches a real external system or a shared environment. Such a command is written with what it needs and marked not run in the report. |
 | NEVER | Run a check against production, a real third-party service or a shared environment, or start a long-running server, to prove a command works. A database or emulator counts as local only when the project's own tooling starts it. |
 | NEVER | Run a command that writes to tracked files or to a database that may hold someone's data: a fixer (`--fix`, `--write`, a format script, a snapshot update such as `jest -u`), a regenerate step, an install that can rewrite the lockfile, a migration, a seed or a suite that resets tables. Run its read-only variant (`--check`, `--dry-run`, a frozen-lockfile install) or record it as not run. Run `git status --porcelain` before the first command and after the last, and report every difference without reverting it. |
@@ -109,14 +109,14 @@ ask in one batch which hold project-wide, mark those, and put the shared-plugin 
 in the report. When no source yields an invariant and the user confirms none, write
 no skill and say so — an empty invariants skill is noise.
 
-**Step 4 — Pointer block.** The target file depends on the mode: the active root `AGENTS.override.md` or `AGENTS.md`
+**Step 4 — Pointer block.** The target file depends on the mode: the effective root Codex instruction file
 in a repository the team commits to; `CLAUDE.local.md` in local mode, where
 `CLAUDE.md` is never created or edited; none in a linked worktree of a local-mode
 repository. Add or rewrite this block near the end of the target, after the
 orientation content, naming the skills by their actual names and paths and dropping
 the line for a skill that does not exist.
 
-- In team mode, use the active root Codex instruction file. Preserve an existing override, link and its owner. With neither native instruction file, create `AGENTS.md` containing this block and identify core context setup as the owner of the remaining instructions. With an explicitly configured upstream fallback, preserve its existing content and use its active file.
+- In team mode, use the active root override, native file or configured fallback. Preserve existing links and their owner. With no active file, create `AGENTS.md` containing this block and identify core context setup as the owner of the remaining instructions.
 
 ```markdown
 <!-- tsh:project-checks START — only $tsh-product-engineering:capturing-project-checks edits this block. -->

@@ -6,8 +6,8 @@ bar. It is deliberately not an exhaustive standard.
 
 Three things set its scope:
 
-- **It is a floor, not a ceiling.** A project's own security rules — in its `CLAUDE.md`,
-  its `.claude/rules/`, its decision records, its security-invariant skill, or a client
+- **It is a floor, not a ceiling.** A project's own security rules — in its `AGENTS.md`,
+  its referenced scoped rules, its decision records, its security-invariant skill, or a client
   ruleset the task supplies —
   **outrank this list** and are applied first, exactly as project review checklists
   outrank the review skill. This baseline fills what they leave unstated; it never
@@ -70,3 +70,5 @@ The baseline is only the first of four layers a review may apply. Add, in order:
   finding".
 - Absence of a hit is not proof of safety. A clean security pass says "no issues in the
   classes above were found in this change", never "this change is secure".
+
+For each touched directory, read the applicable Codex project instructions from the root to that directory. In each directory use the first nonempty `AGENTS.override.md`, `AGENTS.md`, or configured fallback. Read the rule sources those files name for the touched paths. In an attached project also read the existing TSH pointer in `CLAUDE.md` or `CLAUDE.local.md` when locating its project-checks or knowledge-base records.

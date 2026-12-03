@@ -322,7 +322,6 @@ def run():
             if repo in modes and requested != modes[repo]:
                 raise ValueError(f"{repo}: incompatible attachment modes")
             modes[repo] = requested
-    remote = distribution_source(kb)
     with ExitStack() as stack:
         resolved = {}
 
@@ -332,12 +331,17 @@ def run():
                 resolved[url] = stack.enter_context(distribution_package(source))
             return resolved[url]
 
-        plans = {repo: plan(repo, kb, args.slug, args.url, mode, remote, resolve_package)
-                 for repo, mode in modes.items()}
-        return wire_targets(args, modes, plans)
+        plans = {}
+
+        def prepare_targets():
+            remote = distribution_source(kb)
+            for repo, mode in modes.items():
+                plans[repo] = plan(repo, kb, args.slug, args.url, mode, remote, resolve_package)
+
+        return wire_targets(args, modes, plans, prepare_targets)
 
 
-def wire_targets(args, modes, plans):
+def wire_targets(args, modes, plans, prepare_targets):
     def register(repo, _source, _plugin, _scope):
         try:
             changes, roles, offline = plans[repo]
@@ -360,7 +364,7 @@ def wire_targets(args, modes, plans):
     upstream.register = register
     if "--register" not in sys.argv:
         sys.argv.append("--register")
-    return upstream.main()
+    return upstream.main(prepare_targets)
 
 
 def startup(cwd):

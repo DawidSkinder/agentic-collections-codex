@@ -9,23 +9,23 @@ every session forever or never loads at all.
 
 | Layer | Lives in | Loads | Holds |
 | --- | --- | --- | --- |
-| 1. Orientation | root `AGENTS.md` or `.claude/AGENTS.md` | Every session, in full | Repo shape, build and test commands, where the other layers are |
-| 2. Conventions | `.claude/rules/*.md` with `paths:` | When Claude reads a matching file | Per-technology and per-area conventions |
-| 3. Locality | `<subdir>/AGENTS.md` | When Claude reads a file in that subtree | Conventions the directory's owners maintain, versioned with their code |
-| 4. Decisions | `docs/decisions/` behind an index | When Claude follows the index | What was decided, why, and whether it still stands |
+| 1. Orientation | active root `AGENTS.md` | When included in the startup instruction chain | Repo shape, build and test commands, where the other layers are |
+| 2. Conventions | a project rule with `paths:` | When the owning instruction directs Codex to read the matching rule | Per-technology and per-area conventions |
+| 3. Locality | `<subdir>/AGENTS.md` | At startup on the working-directory chain or by an explicit read for work in that subtree | Conventions the directory's owners maintain, versioned with their code |
+| 4. Decisions | `docs/decisions/` behind an index | When Codex follows the index | What was decided, why, and whether it still stands |
 
 Every layer is thin and points downward. A layer that inlines what it should point
 to has collapsed into the layer above it, and the whole structure stops paying off.
 
 ### The peer primitives this skill does not own
 
-rendered project instructions are not the whole space. Three siblings sit beside them, and the first
+Memory files are not the whole space. Three siblings sit beside them, and the first
 three questions of the predicate below exist to hand work to them:
 
 | Primitive | Take it when |
 | --- | --- |
 | **Skill** | The guidance is a procedure, or is needed *before* the file it governs exists |
-| **Hook** | The outcome must not depend on what Claude decides |
+| **Hook** | The outcome must not depend on what Codex decides |
 | **Subagent** | The work produces intermediate output nobody will re-read |
 
 **Authoring any of those three belongs to
@@ -39,15 +39,13 @@ Ask in order. Stop at the first yes.
 1. **Is it a multi-step procedure?** → a skill, not a memory file. `AGENTS.md` holds
    facts. A procedure written there is long, always loaded, and followed
    inconsistently anyway.
-2. **Must it hold regardless of what Claude decides?** → a hook. rendered project instructions are
+2. **Must it hold regardless of what Codex decides?** → a hook. Memory files are
    context, not enforcement. "Never push to main" in `AGENTS.md` is a suggestion; a
    `PreToolUse` hook is a block.
 3. **Is it needed *before* the file it governs exists?** → a skill. Authoring,
-   scaffolding, deciding where something belongs. A path-scoped rule fires when Claude
-   **reads** a matching file, so guidance for *creating* one never loads at the moment
-   it is needed. See §4.
+   scaffolding, deciding where something belongs. A conditional pointer for work on existing files misses guidance needed before the file exists. See §4.
 4. **Does it apply only to files matching a pattern, and only while editing files
-   that already exist?** → a path-scoped rule in `.claude/rules/` with `paths:`.
+   that already exist?** → a rule with a conditional pointer in the owning instruction file. Preserve an existing rule and its `paths:`.
 5. **Does it apply only inside one directory, and does that directory's team own
    it?** → a nested `AGENTS.md` there. See
    [`monorepos-and-scale.md`](./monorepos-and-scale.md) for the ownership test.
@@ -64,7 +62,7 @@ check in existing endpoints" are the same topic, the same glob, and different la
 
 ## 3. What never belongs in a memory file
 
-Claude can read the repository. Anything derivable by reading costs context to
+Codex can read the repository. Anything derivable by reading costs context to
 state and goes stale the moment the code moves:
 
 - Directory listings and file trees
@@ -76,103 +74,20 @@ state and goes stale the moment the code moves:
 Keep instead what reading *cannot* reveal: pitfalls, rationale, conventions that
 differ from the tool's defaults, and the commands a newcomer would guess wrong.
 
-## 4. Four traps that are invisible in review
+## 4. Check the effective context
 
-**Imports organise; they never save context.** `@path/to/file` in a `AGENTS.md`
-expands and loads at launch, in full, and imported files import recursively up to
-four hops. Splitting a 400-line `AGENTS.md` into four imported files leaves exactly
-400 lines in every session. To reference a file *without* loading it, wrap the path
-in backticks — import parsing skips Markdown code spans and fenced code blocks, so
-`` `docs/decisions/README.md` `` stays literal and Claude reads it on demand.
-
-**Path-scoped rules do not survive `/compact`.** Root `AGENTS.md` is re-read from
-disk and re-injected after compaction. Nested `AGENTS.md` files and rules with
-`paths:` are not — they reload only the next time Claude reads a matching file. An
-instruction that must hold for a whole long session belongs in the root file even if
-a narrower layer would otherwise fit.
-
-**A rule without `paths:` costs every session.** Rules in `.claude/rules/` with no
-`paths` field load at launch with the same priority as `.claude/AGENTS.md`. Moving a
-convention out of `AGENTS.md` into a rule file saves nothing unless you also scope
-it. The move that looks like tidying is often a no-op.
-
-**A path-scoped rule fires on read, not on write.** It loads when Claude *reads* a
-file matching its glob — not when Claude writes one, not when a path is mentioned, not
-on every tool use. So a rule at `src/api/**/*.ts` explaining how to write a new
-endpoint does not load while the endpoint is being written. It loads afterwards, when
-someone opens the finished file.
-
-The symptom is worth memorising, because nothing else points at the rule file: **the
-convention is honoured on edits and ignored on creation.** Open an existing example and
-the rule is right there in context, working perfectly. Creation-time guidance belongs
-in a skill; see §5.
+A file link is a pointer. Write the condition for reading it next to the path. Keep whole-project requirements in the active root instructions and confirm they render within the instruction byte budget. At a package working directory, verify the expected root and package text together. When working downward from a root session, read the effective nested file and scoped rules for the touched files explicitly. After a scope change or compaction, consult those sources again as needed. Keep creation-time guidance in the skill that runs before the first file exists.
 
 ## 5. Rules versus skills
 
-Both hold guidance. They differ in *when* they arrive, which matters more than what
-they contain.
+An edit-time rule holds a short constraint for matching existing paths. A skill holds a procedure, checklist or reference needed at a particular stage of work. Task descriptions or an explicit `$plugin:skill` invocation bring the skill into scope. Preserve the difference between authoring a new file and editing an existing one.
 
-| | Rule in `.claude/rules/` | Skill |
-| --- | --- | --- |
-| Trigger | Claude reads a file matching `paths:` | You invoke `/name`, or its description matches the request |
-| Loads | Every session if unscoped; otherwise on a matching read | On demand |
-| Fires while a new file is being created | **No** | Yes |
-| Survives `/compact` | No — reloads on the next matching read | Yes — the most recent invocation is re-attached within a token budget |
-| Best for | Short standing constraints on files that exist — "use 2-space indent in `src/**`" | Procedures, checklists, reference material, anything needed before the file exists |
-| Cost when unused | The full text, if unscoped | One line of name and description |
+For a constraint that applies at both moments, keep one rule. The creation skill reads that rule, and the project's instructions point to it for matching existing files. The domain dictionary uses a small root vocabulary block for new names, the full dictionary on demand and a scoped pointer for edits. See [adopting a domain dictionary](./adopting-a-domain-dictionary.md).
 
-Two dividing lines, and the second is the one people miss:
+## 6. Shared guidance
 
-- **Length and shape.** A three-line constraint is a rule. A twelve-step release
-  procedure is a skill, even though both concern releases.
-- **Timing.** Guidance needed *before* the governed file exists is a skill regardless
-  of length, because a rule cannot reach that moment at all.
-
-### They pair, without duplicating
-
-When guidance is needed at both creation and edit time, use both — and split them so
-there is only one copy of the content:
-
-- the **rule** holds the constraint, scoped to the files it governs, and fires
-  automatically when someone edits one
-- the **skill** holds the creation procedure and **reads the rule file as its
-  reference** rather than restating it
-
-Writing the same guidance into both guarantees they diverge, and a contradiction
-between layers surfaces as inconsistency rather than as an error.
-
-A domain dictionary is a worked instance of this pairing, stretched across three
-layers instead of two: a ~15-line vocabulary block in root `AGENTS.md` states the
-canonical-language rule and points at the full artifact; the full dictionary lives
-on demand at `docs/domain-dictionary.md`, read only when Claude follows that
-pointer; and an edit-time rule in `.claude/rules/` carries the same constraint over
-source globs, pointing at the same file rather than restating its term table. One
-copy of the content, three arrival times — see
-[`adopting-a-domain-dictionary.md`](./adopting-a-domain-dictionary.md) for the full
-shape.
-
-## 6. Auto memory is not yours to write
-
-Claude Code maintains its own memory at `~/.claude/projects/<project>/memory/`,
-written by Claude from your corrections. It is machine-local, is not shared through
-version control, and is not a substitute for any layer above.
-
-Never hand-author auto memory to stand in for a `AGENTS.md`. A teammate cloning the
-repository gets none of it, and the resulting behaviour difference between machines
-is very hard to diagnose.
+Commit shared project guidance under the team's ownership. The user's profile and private context serve the individual developer. A fresh teammate needs the project convention in the repository or its configured shared source.
 
 ## Sources
 
-Claude Code documentation, verified 2026-08-17:
-
-- [How Claude remembers your project](https://code.claude.com/docs/en/memory) — loading
-  order, `.claude/rules/`, imports, auto memory
-- [Explore the context window](https://code.claude.com/docs/en/context-window) — what
-  survives compaction
-
-Four claims above ship on Claude Code's release cadence and will drift: **path-scoped
-rules fire when Claude reads a matching file**, **imports expand at launch to a depth
-of four hops**, **root `AGENTS.md` is re-injected after `/compact` while nested files
-and scoped rules are not**, and the auto-memory path in §6. Where the documentation
-disagrees with this reference, **the documentation is right** — treat a mismatch as a
-signal to update this file, not as a defect in the tool.
+[Codex project instruction discovery](https://developers.openai.com/codex/guides/agents-md/)

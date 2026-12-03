@@ -1,6 +1,6 @@
 ---
 name: discovering-technical-context
-description: "Establishes which conventions a change must follow before it is written, in priority order: the plan's persisted technical context, then project instructions (CLAUDE.md, .claude/rules, decision records), then existing codebase patterns, then external documentation. Use to answer 'how does this project do X' or to fill a plan's Technical Context section. Trigger on: 'how does this project do X', 'what are the conventions here', two parts of one repository disagreeing on a convention, choosing the pattern new code or tests should follow, or populating a plan's Technical Context. Conventions only: implementing is orchestrating-feature-implementation, planning is creating-implementation-plans."
+description: "Establishes which conventions a change must follow before it is written, in priority order: the plan's persisted technical context, then project instructions (AGENTS.md, applicable scoped rules, decision records), then existing codebase patterns, then external documentation. Use to answer 'how does this project do X' or to fill a plan's Technical Context section. Trigger on: 'how does this project do X', 'what are the conventions here', two parts of one repository disagreeing on a convention, choosing the pattern new code or tests should follow, or populating a plan's Technical Context. Conventions only: implementing is orchestrating-feature-implementation, planning is creating-implementation-plans."
 ---
 
 ## Codex execution
@@ -35,7 +35,7 @@ instruction from the user.
 | Severity | Rule |
 | --- | --- |
 | MUST | Check the plan's Technical Context first. If it is populated, use it as-is and re-discover only what it does not cover. |
-| MUST | Treat project instructions (`CLAUDE.md`, path-scoped rules, decision records) as the primary source of truth when they exist. |
+| MUST | Treat project instructions (`AGENTS.md`, path-scoped rules, decision records) as the primary source of truth when they exist. |
 | MUST | Mirror existing codebase patterns when instructions are silent — consistency with the code beats theoretical best practice. |
 | MUST | Check the exact dependency versions in the project's manifest before consulting external documentation. |
 | NEVER | Introduce a new pattern unless the user or the plan explicitly asks for one. |
@@ -57,12 +57,12 @@ Discovery progress:
 Technical Context section is populated, use it and skip to Step 4. Run Steps 1–2 only
 for aspects it does not cover.
 
-**Step 1 — Project instructions.** Read, where present: the root `CLAUDE.md` and any
-nested ones near the touched files; path-scoped rules under `.claude/rules/`;
+**Step 1 — Project instructions.** Read, where present: the root `AGENTS.md` and any
+nested ones near the touched files; applicable rule files named by these instructions;
 decision records (`docs/decisions/` or similar); `CONTRIBUTING.md` or equivalent.
 These are the primary source for coding standards, architecture and layering,
 stack versions, testing strategy, and naming. When the project ships its own
-verification or security-invariant skill — named in `CLAUDE.md`'s
+verification or security-invariant skill — named in `AGENTS.md`'s
 `tsh:project-checks` block, or a project skill whose description covers them — read
 it too: it is the source for the verification commands, their boundaries and the
 project's security rules.
@@ -98,3 +98,5 @@ Ships in this plugin — if this skill loaded, it is installed.
 
 - [`creating-implementation-plans`](../creating-implementation-plans/SKILL.md) —
   persists what this skill discovers into the plan's Technical Context.
+
+For each touched directory, read the applicable Codex project instructions from the root to that directory. In each directory use the first nonempty `AGENTS.override.md`, `AGENTS.md`, or configured fallback. Read the rule sources those files name for the touched paths. In an attached project also read the existing TSH pointer in `CLAUDE.md` or `CLAUDE.local.md` when locating its project-checks or knowledge-base records.

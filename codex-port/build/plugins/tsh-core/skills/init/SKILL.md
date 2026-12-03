@@ -10,21 +10,11 @@ description: "Set up the repository context Codex loads, connect the decision-re
 - Dispatch a named TSH worker with its `<tsh-plugin>--<worker>` role and `fork_turns="none"`. The assignment is the worker's entire conversation context. Include the inputs TSH requires. Keep the main session's ownership, explicit delegation approvals, independent checks and merge order. Use the user's approved model and reasoning effort. Before dispatching a restricted role, verify its owning worker hook is trusted and active (the project hook for the repository's change reviewer). If the fresh context, role or required boundary is unavailable, stop that delegation. Use an in-chat path only where TSH permits one.
 - If an example uses `$TSH_PLUGIN_ROOT` or `$TSH_SKILL_DIR`, set those variables in the same shell call from the loaded `SKILL.md` path. The skill directory contains `SKILL.md`; its grandparent is the plugin root. `$TSH_PROJECT_ROOT` is the current project's root. Resolve paths before running commands and quote them.
 
-# Codex host mapping
-
-Apply the complete TSH procedure below. Resolve the active project instruction file using Codex precedence, including an existing override or a configured fallback. Inventory the original Claude files as well as native Codex instructions. Preserve the upstream attachment and owner-managed blocks. In client-local mode keep team-tracked instructions untouched.
-
-Run `codex debug prompt-input` from the actual working directory before and after the change. Inspect the active configuration and compare the rendered instructions with the source files. Codex loads nested instructions along the path to the working directory. For read-triggered Claude rules, retain each source rule and its glob, and put an explicit conditional pointer in the owning instruction file. Verify the pointer and glob against the real tree. The references' Claude-only loader, import syntax, menus and commands map to that procedure. Obtain authorization where project policy reserves instruction edits.
-
-## TSH procedure and acceptance checks
-
-
 # Init
 
 The one command that takes a repository from any starting state — nothing, a
 partial setup, or a drifted one — to a complete, wired set of context primitives:
-a root `AGENTS.md` (nested ones where ownership demands), path-scoped rules in
-`.claude/rules/`, a decision-record archive with its index, and a maintenance
+a root `AGENTS.md` (nested ones where ownership demands), conditional pointers to scoped rules, a decision-record archive with its index, and a maintenance
 section telling every future session which skill keeps each artifact true.
 
 **The failure this skill exists to prevent is a half-initialized repository.** A
@@ -41,6 +31,10 @@ quietly stops paying off.
 > them. Step 4 hands off to a skill of another plugin when it is installed, and
 > that skill's rules, not this one's, govern what it runs and writes.
 
+Resolve the active project instruction file before reading or editing `AGENTS.md`. Obtain authorization wherever the project reserves instruction edits. In client-local mode keep team-tracked instructions untouched. At each directory from the repository root to the working directory, Codex selects the first nonempty `AGENTS.override.md`, `AGENTS.md`, or configured fallback in order. Respect existing overrides, links and fallback ownership. For work in another subtree, inspect the applicable chain there. Retain TSH's fenced blocks byte for byte in every source file, including the original team or client-local Claude pointer.
+
+Keep the rule text with its original owner. Put the matching path patterns and a direction to read the rule in the applicable project instruction file. For an existing TSH rule, preserve the source, path and `paths:` frontmatter. Codex requires an explicit read for such a rule.
+
 ## When to Use
 
 - A user runs `$tsh-core:init` — this skill is user-invoked only and never loads
@@ -54,7 +48,7 @@ quietly stops paying off.
 
 Everything `managing-claude-context` and `managing-decision-records` state about
 precedence applies unchanged here: an existing `AGENTS.md` is revised in place, an
-existing ADR convention and location win over the defaults, and Claude Code's own
+existing ADR convention and location win over the defaults, and Codex's own
 documentation outranks all of it. Init adds one thing — it is safe to run
 repeatedly, and a second run must converge to "nothing to do", never re-create
 what the first run built.
@@ -90,7 +84,7 @@ This skill does not:
 
 | Reference | Load when | Covers |
 | --- | --- | --- |
-| [managing-claude-context](../managing-claude-context/SKILL.md) | Step 1, before writing anything | The memory layer: inventory, bootstrap vs. drift audit, layer choice, `AGENTS.md` and `.claude/rules/` rules, decision-index wiring |
+| [managing-claude-context](../managing-claude-context/SKILL.md) | Step 1, before writing anything | The memory layer: inventory, bootstrap vs. drift audit, layer choice, native project instructions and scoped rule pointers, decision-index wiring |
 | [managing-decision-records](../managing-decision-records/SKILL.md) | Step 2, when a record is proposed or the archive's shape is in question | Record format, numbering, status vocabulary and lifecycle |
 | [Wiring tsh-core skills](./references/wiring-tsh-core-skills.md) | Step 3, before writing or repairing the maintenance section | The canonical maintenance block, why its phrasing is conditional, repairing a stale variant, adapting paths |
 
@@ -120,7 +114,7 @@ counts against the 200-line budget like every other line.
 **Step 4 — Capture the project's checks.** With `tsh-product-engineering`
 installed, invoke `$tsh-product-engineering:capturing-project-checks`: it writes the
 project's own verification and security-invariant skills into `.agents/skills/` and
-its own fenced block into root `AGENTS.md` (`CLAUDE.local.md` in a repository
+its own fenced block into root `AGENTS.md` (the explicitly read `CLAUDE.local.md` pointer in a repository
 attached in local mode), under its rules, not this skill's. Without it, say so in the
 report and name that command; never write those skills by hand here. That skill runs the project's check commands to prove them, within its own
 safety rules; init itself still runs none. A repository with no CI yet gets a thin
@@ -128,8 +122,7 @@ result, and the block that skill writes says when to re-run it. On a re-run it
 converges like the rest of init: unchanged commands are not run again and nothing
 already answered is asked again.
 
-**Step 5 — Verify and report.** Run `codex debug prompt-input` and confirm everything written or
-repaired loads, or is scoped to load on read. Report three lists — created,
+**Step 5 — Verify and report.** In a fresh session run `codex debug prompt-input` from the relevant working directories. Confirm the instructions and conditional rule pointers appear, the referenced files exist, and their scopes match the intended files. Report three lists — created,
 repaired, left alone — plus any decision candidates from Step 2 and Step 4's own
 report (or the line saying the capturing skill is not installed), and close by
 flagging the setup as a proposal for the team to review, not a finished artifact.
@@ -144,6 +137,6 @@ flagging the setup as a proposal for the team to review, not a finished artifact
 - [ ] No decision record was invented; candidates are listed for a human
 - [ ] The maintenance section is in root AGENTS.md — conditional, backticked, no bare @
 - [ ] The project's checks were captured, or the report says the capturing skill was absent
-- [ ] /context confirms the result loads
+- [ ] The fresh rendered prompt contains the expected instructions and scoped rule pointers
 - [ ] The report lists created / repaired / left alone and calls the result a proposal
 ```

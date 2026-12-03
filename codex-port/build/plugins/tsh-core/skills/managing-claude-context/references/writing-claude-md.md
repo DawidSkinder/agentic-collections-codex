@@ -6,20 +6,15 @@ style preference here — it is the property that makes the file work.
 
 ## 1. Where the file goes
 
-| Path | Scope | Committed |
-| --- | --- | --- |
-| `./AGENTS.md` or `./.claude/AGENTS.md` | The project, for everyone | Yes |
-| `./<subdir>/AGENTS.md` | That subtree | Yes |
-| `./CLAUDE.local.md` | You, in this checkout | No — gitignore it |
-| `~/.claude/AGENTS.md` | You, everywhere | No |
+| Path | Scope |
+| --- | --- |
+| `AGENTS.md` at the repository root | Shared project instructions |
+| `<subdir>/AGENTS.md` | Instructions owned by that part of the repository |
+| `$CODEX_HOME/AGENTS.md` (normally `~/.codex/AGENTS.md`) | The user's personal instructions across projects |
 
-Root and `.claude/AGENTS.md` are equivalent; pick one and do not create both. Files
-above the working directory load in full at launch; files in subdirectories load
-when Claude reads there.
+Resolve the active project instruction file before reading or editing `AGENTS.md`. Obtain authorization wherever the project reserves instruction edits. In client-local mode keep team-tracked instructions untouched. At each directory from the repository root to the working directory, Codex selects the first nonempty `AGENTS.override.md`, `AGENTS.md`, or configured fallback in order. Respect existing overrides, links and fallback ownership. For work in another subtree, inspect the applicable chain there. Retain TSH's fenced blocks byte for byte in every source file, including the original team or client-local Claude pointer.
 
-`CLAUDE.local.md` exists only in the worktree where you made it. To carry personal
-instructions across worktrees, import one from your home directory instead:
-`@~/.claude/my-project-instructions.md`.
+Codex reads personal instructions from `AGENTS.override.md` when present and nonempty, otherwise from `AGENTS.md` in its home. Team setup must respect the existing owner and authorization for changes there. A client-local TSH pointer stays in its existing ignored file. Read it explicitly when the workflow calls for it.
 
 ## 2. The content contract
 
@@ -40,7 +35,7 @@ Everything else belongs to another layer. Check it against
 
 Cut on sight:
 
-- Directory trees and file listings — Claude reads the filesystem
+- Directory trees and file listings — Codex reads the filesystem
 - Dependency lists that restate the manifest
 - Architecture overviews that restate the module structure
 - Anything a linter, formatter or type-checker enforces
@@ -72,56 +67,13 @@ Group with headers and bullets rather than paragraphs. Contradictions are worse 
 omissions — when two instructions conflict, the model picks one arbitrarily, so
 re-read the whole file after editing any part of it.
 
-## 5. Nested files add, they do not replace
+## 5. Working-directory scope
 
-Every discovered `AGENTS.md` is concatenated, root-first, working-directory-last.
-A nested file adds to the root file; it cannot override or switch it off. Write
-nested files as pure additions and never restate the root file's content — a
-restatement that drifts becomes a contradiction.
+Root instructions apply across the project. Closer instructions on the launch directory's ancestor chain refine them. Keep shared requirements in the root. A package that owns different conventions keeps only those differences in its own file. If you enter that package from a root session, read its effective file before working there. A fresh `codex debug prompt-input` in the package shows what a session started there receives.
 
-A root file in a repository with packages should orient rather than specify:
+## 6. Interoperability
 
-```markdown
-This is a monorepo with three packages under `packages/`:
-
-- `packages/api`: Node.js REST API — Express, TypeScript, PostgreSQL
-- `packages/web`: React frontend — Vite, TypeScript, Tailwind
-- `packages/shared`: TypeScript utilities used by both
-
-Run commands from the package directory, not the repository root.
-Each package has its own `package.json`, `tsconfig.json` and test suite.
-
-Conventions live in `.claude/rules/`. Decisions are indexed in
-`docs/decisions/README.md`.
-```
-
-Note both pointers on the last lines are in backticks. Written bare with a leading
-`@` they would become imports and load at launch — see
-[`choosing-the-layer.md`](./choosing-the-layer.md).
-
-## 6. AGENTS.md interoperability
-
-Claude Code reads `AGENTS.md`, not `AGENTS.md`. When a repository already keeps
-`AGENTS.md` for other tools, do not duplicate it. Import it, and add anything
-Claude-specific below:
-
-```markdown
-@AGENTS.md
-
-## Claude Code
-
-Use plan mode for changes under `src/billing/`.
-```
-
-A symlink works when there is nothing Claude-specific to add:
-
-```shell
-ln -s AGENTS.md AGENTS.md
-```
-
-On Windows a symlink needs Administrator rights or Developer Mode, so prefer the
-import form in any repository with Windows contributors. Confirm the result with
-`codex debug prompt-input` — `AGENTS.md` must appear under **rendered project instructions**.
+Keep an existing Claude instruction file or link when the team still uses it. An explicit Codex fallback named in `project_doc_fallback_filenames` can select an existing team's source. Follow the established owner before changing it. When both hosts have instructions, keep each host's startup commands in its own file and direct both to shared policy sources as needed. Codex reads a referenced file when it receives an explicit direction to do so. Never create a self-reference.
 
 ## 7. Maintenance
 
@@ -130,8 +82,7 @@ Treat these files as code:
 - Review `AGENTS.md` changes in pull requests, so conventions track the code
 - Re-check after a major model release; instructions written around an older model's
   limitation become overhead once it is gone
-- Leave maintainer notes in block-level HTML comments — they are stripped before the
-  content reaches Claude's context, so they cost nothing
+- Inspect tool-owned HTML comments in the file on disk and preserve their exact bytes
 
 When the file is already too large, [`auditing-for-drift.md`](./auditing-for-drift.md)
 covers trimming an existing file rather than writing a new one.
@@ -144,7 +95,7 @@ instead of the artifact itself. Budget it at **~15 lines**:
 - the canonical-language rule — read the dictionary before naming anything new
 - the handful of banned substitutions that matter most, not the full term table
 - a backticked pointer to the full dictionary, `docs/domain-dictionary.md` by
-  default — never a bare `@` import, which would load the whole artifact at launch
+  default — never a bare `@` import, so the instruction explicitly names when to read the artifact
 
 The full dictionary is never inlined here, at any size. See
 [`adopting-a-domain-dictionary.md`](./adopting-a-domain-dictionary.md) for the
@@ -152,14 +103,4 @@ two-tier shape this block is half of.
 
 ## Sources
 
-Claude Code documentation, verified 2026-08-17:
-
-- [How Claude remembers your project](https://code.claude.com/docs/en/memory)
-
-Three things above ship on Claude Code's release cadence and will drift: the **file
-locations and their load order** in §1, the **200-line target**, and the `AGENTS.md`
-interop in §6 — including the Windows symlink caveat and which agents' rule files
-`/init` reads. The stripping of block-level HTML comments in §7 is the kind of detail
-most likely to change quietly. Where the documentation disagrees with this reference,
-**the documentation is right** — treat a mismatch as a signal to update this file, not
-as a defect in the tool.
+[Codex project instruction discovery](https://developers.openai.com/codex/guides/agents-md/)

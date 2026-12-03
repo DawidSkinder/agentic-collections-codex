@@ -53,8 +53,7 @@ recorded nowhere, so the next run asks it again.
 
 ## 3. A re-run
 
-Read the block and the generated skills **from disk**: HTML comments are stripped
-from the copy in context, so only the files show the record line.
+Read the block, its complete record line and the generated skills directly from disk.
 
 - **Commands.** Check that the recorded commit exists with
   `git cat-file -e <commit>^{commit}`. If it does, a command whose sources show no

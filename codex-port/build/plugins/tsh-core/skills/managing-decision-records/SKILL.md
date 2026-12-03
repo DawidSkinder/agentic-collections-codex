@@ -54,7 +54,7 @@ This skill does not:
   record and a forward link
 - govern prose craft — that is
   [`writing-technical-documents`](../writing-technical-documents/SKILL.md)
-- define the index schema or wire it into `CLAUDE.md` — that is
+- define the index schema or wire it into `AGENTS.md` — that is
   [`managing-claude-context`](../managing-claude-context/SKILL.md)
 - invent a rationale, a rejected alternative, or a consequence to fill a section
 
@@ -84,14 +84,14 @@ because it will be cited later as if it were true.
 | --- | --- | --- |
 | [Record format](./references/record-format.md) | Writing or restructuring any record | The metadata block and four sections one by one, why Decision precedes Context, numbering and file naming, a worked example, what bloats each section |
 | [Status lifecycle](./references/status-lifecycle.md) | Setting a status, superseding, or reconciling index and record | The status vocabulary, legal transitions, the supersede procedure, which status binds, the index-sync obligation |
-| [When to write one](./references/when-to-write-one.md) | Unsure whether something warrants a record | The threshold, ADR vs. a convention in `CLAUDE.md` vs. nothing, why most choices are not decisions |
+| [When to write one](./references/when-to-write-one.md) | Unsure whether something warrants a record | The threshold, ADR vs. a convention in `AGENTS.md` vs. nothing, why most choices are not decisions |
 
 ## Procedure
 
 **Step 1 — Confirm it is a decision.** Read
 [`when-to-write-one.md`](./references/when-to-write-one.md) **before creating a
 file**. Most things people want to record are conventions, and a convention belongs
-in `CLAUDE.md` or a path-scoped rule where it is loaded automatically. A record
+in `AGENTS.md` or a scoped rule referenced for the applicable paths. A record
 written for a non-decision dilutes the index for every real one.
 
 **Step 2 — Read the neighbours.** Open the index and two existing records. Match
@@ -121,7 +121,7 @@ believe is correct and who should confirm it — do not set it yourself.
 ## Self-check Before Handoff
 
 ```text
-- [ ] This is a decision, not a convention that belongs in CLAUDE.md
+- [ ] This is a decision, not a convention that belongs in AGENTS.md
 - [ ] All four sections are present, Decision is first, and Alternatives says why each option lost
 - [ ] The Decision section's first sentence states the choice as settled fact
 - [ ] No accepted record's body was edited
@@ -131,3 +131,5 @@ believe is correct and who should confirm it — do not set it yourself.
 - [ ] Superseding updated both records and both rows, in both directions
 - [ ] Nothing was invented to fill a section; gaps are named as gaps
 ```
+
+For each touched directory, read the applicable Codex project instructions from the root to that directory. In each directory use the first nonempty `AGENTS.override.md`, `AGENTS.md`, or configured fallback. Read the rule sources those files name for the touched paths. In an attached project also read the existing TSH pointer in `CLAUDE.md` or `CLAUDE.local.md` when locating its project-checks or knowledge-base records.

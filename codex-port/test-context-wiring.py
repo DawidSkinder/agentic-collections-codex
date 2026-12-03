@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Exercise the packaged attachment with local Git and fresh native Codex profiles."""
 from contextlib import closing
+import errno
 import json
 import os
 import shutil
@@ -25,10 +26,24 @@ KNOWLEDGE = {f"{COMPANY}:{name}" for name in (
 PLUGIN = "example-shared:example-marker"
 
 
+def cleanup_native_fixture(temp):
+    # Local marketplace fetches can finish immediately after the app-server exits.
+    # Retry only temporary-directory removal; a persistent filesystem error fails the test.
+    deadline = time.monotonic() + 5
+    while True:
+        try:
+            temp.cleanup()
+            return
+        except OSError as error:
+            if error.errno not in (errno.ENOTEMPTY, errno.ENOENT, errno.EBUSY) or time.monotonic() >= deadline:
+                raise
+            time.sleep(0.1)
+
+
 class AttachmentTest(unittest.TestCase):
     def setUp(self):
         temp = tempfile.TemporaryDirectory()
-        self.addCleanup(temp.cleanup)
+        self.addCleanup(cleanup_native_fixture, temp)
         self.root = Path(temp.name).resolve()
         self.env = dict(PATH=os.environ["PATH"], HOME=str(self.root), CODEX_HOME=str(self.root / "profile"),
                         TSH_CONTEXT_HOME=str(self.root / "registry"), TSH_CONTEXT_CLAUDE="",
@@ -366,6 +381,185 @@ class AttachmentTest(unittest.TestCase):
         self.assertIn("tracked",result.stderr)
         self.assertEqual(self.git("status","--short",cwd=self.client).stdout, "")
         self.assertFalse((self.client/"CLAUDE.local.md").exists())
+
+
+class NameCollisionTest(unittest.TestCase):
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(cleanup_native_fixture, temp)
+        self.root = Path(temp.name).resolve()
+        self.profile = self.root / "profile"
+        self.profile.mkdir()
+        self.home = self.root / "home"
+        self.home.mkdir()
+        self.env = {
+            "PATH": os.environ["PATH"], "HOME": str(self.home), "CODEX_HOME": str(self.profile),
+            "TSH_CONTEXT_HOME": str(self.home / "registry"), "TSH_CONTEXT_CLAUDE": "",
+            "GIT_CONFIG_NOSYSTEM": "1", "GIT_TERMINAL_PROMPT": "0", "PYTHONDONTWRITEBYTECODE": "1",
+        }
+        (self.profile / "config.toml").write_text('[features]\nremote_plugin=false\napps=false\n')
+        self.incumbent = self.root / "incumbent"
+        self.catalog = self.incumbent / ".agents/plugins/marketplace.json"
+        self.catalog.parent.mkdir(parents=True)
+        self.catalog.write_text(json.dumps({"name": "example-context", "plugins": []}))
+        self.git("init", "-q", str(self.incumbent))
+        self.git("add", ".", cwd=self.incumbent)
+        self.git("commit", "-qm", "Fixture marketplace", cwd=self.incumbent)
+        self.kb = self.root / "example/example-context"
+
+    def cmd(self, *args, cwd=None, check=True):
+        return subprocess.run(args, cwd=cwd or self.root, env=self.env, check=check, timeout=30,
+                              capture_output=True, text=True)
+
+    def git(self, *args, **kwargs):
+        return self.cmd("git", "-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid",
+                        *args, **kwargs)
+
+    def scaffold(self, *args, check=True):
+        return self.cmd(sys.executable, "-B", SCRIPTS / "scaffold.py", "--name", "Example", "--owner-tbd",
+                        "--parent", self.root, *args, check=check)
+
+    def register(self, source, kind):
+        self.cmd("codex", "plugin", "marketplace", "add", source)
+        entries = json.loads(self.cmd("codex", "plugin", "marketplace", "list", "--json").stdout)["marketplaces"]
+        self.assertIn(("example-context", kind), [(e["name"], e["marketplaceSource"]["sourceType"]) for e in entries])
+
+    def test_registered_directory_blocks_preview_and_apply_and_allows_its_own_rerun(self):
+        self.register(self.incumbent, "local")
+        for flags in (["--dry-run"], []):
+            result = self.scaffold(*flags, check=False)
+            self.assertEqual(result.returncode, 3, result.stderr)
+            self.assertIn("Codex marketplace example-context", result.stderr)
+            self.assertFalse(self.kb.parent.exists())
+        self.cmd("codex", "plugin", "marketplace", "remove", "example-context")
+        self.scaffold()
+        self.cmd(sys.executable, "-B", PACKAGE / "shared/context-catalog.py", self.kb)
+        self.register(self.kb, "local")
+        self.scaffold("--dry-run")
+        self.scaffold()
+
+    def test_registered_git_url_blocks_other_context_and_accepts_same_remote(self):
+        # The CLI exercises its HTTPS registration path over a local-only Git rewrite.
+        url = "https://example.invalid/team/example-context.git"
+        self.git("config", "--global", f"url.{self.incumbent.as_uri()}.insteadOf", url)
+        self.register(url, "git")
+        other = self.root / "different/example-context.git"
+        self.assertEqual(self.scaffold("--dry-run", check=False).returncode, 3)
+        locator = PACKAGE / "shared/locate_project_context.py"
+        blocked = self.cmd(sys.executable, locator, "--url", str(other), check=False)
+        self.assertEqual(blocked.returncode, 5, blocked.stderr)
+        self.assertIn("CONFLICT=Codex marketplace example-context", blocked.stdout)
+        # A registered Git checkout has a cache path. Its identity is the source URL.
+        allowed = self.cmd(sys.executable, locator, "--url", "git@example.invalid:team/example-context.git", check=False)
+        self.assertEqual(allowed.returncode, 3, allowed.stderr)
+        self.assertNotIn("CONFLICT=", allowed.stdout)
+        self.git("init", "-q", str(self.kb))
+        self.git("remote", "add", "origin", self.incumbent.as_uri(), cwd=self.kb)
+        self.scaffold("--dry-run")
+
+    def test_wiring_unknown_origin_and_consumer_catalog_identity(self):
+        self.scaffold()
+        self.cmd(sys.executable, "-B", PACKAGE / "shared/context-catalog.py", self.kb)
+        self.git("init", "-q", str(self.kb))
+        remote = self.root / "remote/example-context.git"
+        self.git("init", "--bare", "-q", str(remote))
+        self.register(self.incumbent, "local")
+        # An incumbent without an origin supplies no evidence of a URL conflict.
+        locator = PACKAGE / "shared/locate_project_context.py"
+        result = self.cmd(sys.executable, locator, "--url", str(remote), check=False)
+        self.assertEqual(result.returncode, 3, result.stderr)
+        self.git("remote", "add", "origin", "https://example.invalid/another/project", cwd=self.incumbent)
+        args = [sys.executable, "-B", SCRIPTS / "wire_codex.py", "--slug", "example", "--kb", self.kb,
+                "--self", "--url", remote]
+        blocked = self.cmd(*args, check=False)
+        self.assertEqual(blocked.returncode, 2, blocked.stderr)
+        self.assertIn("Codex marketplace example-context", blocked.stderr)
+        self.assertFalse((self.kb / ".codex/config.toml").exists())
+        # A team repository's native catalog points through to the knowledge base.
+        # The code repository's own origin identifies a different repository.
+        self.catalog.write_text(json.dumps({"name": "example-context", "plugins": [
+            {"name": "example-shared", "source": {"source": "git-subdir", "url": str(remote),
+                                                  "path": "plugins/example-shared"}}
+        ]}))
+        self.cmd(*args)
+        self.assertTrue((self.kb / ".codex/config.toml").exists())
+
+    def test_scoped_name_guard_checks_target_from_another_working_directory(self):
+        self.scaffold()
+        self.cmd(sys.executable, "-B", PACKAGE / "shared/context-catalog.py", self.kb)
+        remote = self.root / "remote/example-context.git"
+        self.git("init", "--bare", "-q", str(remote))
+        client = self.root / "client"
+        self.git("init", "-q", str(client))
+        self.git("remote", "add", "origin", "https://example.invalid/client/code.git", cwd=client)
+        catalog = client / ".agents/plugins/marketplace.json"
+        catalog.parent.mkdir(parents=True)
+        same = {"name": "example-context", "plugins": [{"name": "example-shared", "source": {
+            "source": "git-subdir", "url": str(remote), "path": "plugins/example-shared"
+        }}]}
+        catalog.write_text(json.dumps(same))
+        with (self.profile / "config.toml").open("a") as profile:
+            profile.write(f'\n[projects.{json.dumps(str(client))}]\ntrust_level="trusted"\n')
+        # An implicit project marketplace is visible by path in the native API,
+        # even though the CLI's explicit-registration list omits it.
+        session = Client(client, self.env, self.root / "app-server.log")
+        with session.proc.stdin, session.proc.stdout, closing(session):
+            native = session.call("plugin/list", {"cwds":[str(client)], "marketplaceKinds":["local"]})
+        self.assertIn(str(catalog), [e.get("path") for e in native["marketplaces"]])
+        locator = [sys.executable, PACKAGE / "shared/locate_project_context.py", str(client), "--url", str(remote)]
+        self.assertEqual(self.cmd(*locator, check=False).returncode, 3)
+        same["plugins"][0]["source"]["url"] = "https://example.invalid/another/example-context.git"
+        catalog.write_text(json.dumps(same))
+        self.assertEqual(self.cmd(*locator, check=False).returncode, 5)
+        # A separate target's explicit registration blocks wiring before the
+        # adapter attempts its own local config merge. Both files stay intact.
+        self.git("remote", "add", "origin", same["plugins"][0]["source"]["url"], cwd=self.incumbent)
+        client_config = client / ".codex/config.toml"
+        client_config.parent.mkdir()
+        original = f'[marketplaces.example-context]\nsource_type="local"\nsource={json.dumps(str(self.incumbent))}\n'
+        client_config.write_text(original)
+        same["plugins"][0]["source"]["url"] = str(remote)
+        catalog.write_text(json.dumps(same))
+        result = self.cmd(sys.executable, SCRIPTS / "wire_codex.py", "--kb", self.kb, "--slug", "example",
+                          "--url", str(remote), "--local", client, check=False)
+        self.assertEqual(result.returncode, 2, result.stderr)
+        self.assertIn("Codex marketplace example-context", result.stderr)
+        self.assertEqual(client_config.read_text(), original)
+        self.assertFalse((client / ".claude").exists())
+
+    def test_project_registration_cannot_mask_another_user_registration(self):
+        self.register(self.incumbent, "local")
+        self.git("remote", "add", "origin", "https://example.invalid/other/example-context.git", cwd=self.incumbent)
+        project = self.root / "registered"
+        self.git("init", "-q", str(project))
+        url = "https://example.invalid/ours/example-context.git"
+        self.git("remote", "add", "origin", url, cwd=project)
+        scoped = project / ".codex/config.toml"
+        scoped.parent.mkdir()
+        scoped.write_text('[marketplaces.example-context]\nsource_type="local"\nsource=' + json.dumps(str(project)))
+        path = project / ".agents/plugins/marketplace.json"
+        path.parent.mkdir(parents=True)
+        path.write_text(self.catalog.read_text())
+        with (self.profile / "config.toml").open("a") as profile:
+            profile.write(f'\n[projects.{json.dumps(str(project))}]\ntrust_level="trusted"\n')
+        inventory = json.loads(self.cmd("codex", "plugin", "marketplace", "list", "--json", cwd=project).stdout)
+        self.assertEqual(inventory["marketplaces"][0]["root"], str(project))
+        # The effective project registration matches, but the shadowed global one does not.
+        result = self.cmd(sys.executable, PACKAGE / "shared/locate_project_context.py", "--url", url,
+                          cwd=project, check=False)
+        self.assertEqual(result.returncode, 5, result.stderr)
+        self.assertIn(str(self.incumbent), result.stdout)
+
+    def test_unknown_inventory_preserves_best_effort_host_check(self):
+        from importlib.util import module_from_spec, spec_from_file_location
+        from unittest.mock import patch
+        spec = spec_from_file_location("context_marketplaces", PACKAGE / "shared/context_marketplaces.py")
+        adapter = module_from_spec(spec)
+        spec.loader.exec_module(adapter)
+        for malformed in [None, [], {"marketplaces": None}, {"marketplaces": [None, {"name":"example-context",
+                          "marketplaceSource": []}, {"name":"example-context", "marketplaceSource":{"sourceType":[]}}]}]:
+            with patch.object(adapter.subprocess, "run", return_value=subprocess.CompletedProcess([], 0, json.dumps(malformed))):
+                self.assertEqual(list(adapter.configured_sources("example-context", self.root)), [])
 
 
 if __name__ == "__main__":

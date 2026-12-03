@@ -4,55 +4,13 @@ Use this reference when Step 1 found no existing context files. The goal of a fi
 pass is a small, entirely true `AGENTS.md` — not a complete one. Completeness is
 what produces the 400-line file nobody trusts.
 
-## 1. Decide whether to start from `/init`
+## 1. Inventory first
 
-Claude Code ships `/init`, which analyses the codebase and generates a starting
-`AGENTS.md`. It is a reasonable first draft and it does one thing worth having:
-it reads other tools' configuration and folds the relevant parts in — Cursor rules
-from `.cursor/rules/` or `.cursorrules`, and Copilot rules from
-`.github/copilot-instructions.md`.
+Use `$tsh-core:init` for the TSH setup workflow. Inspect any existing instruction files and the rendered prompt first. A generated draft is a starting point for the same verification and human review TSH requires.
 
-Setting `CLAUDE_CODE_NEW_INIT=1` enables an interactive flow that asks which
-artifacts to set up, explores with a subagent, asks follow-up questions, and shows a
-reviewable proposal before writing. It also reads `AGENTS.md`, `.devin/rules/`,
-`.windsurf/rules/` and `.clinerules`.
+## 2. Migrating from other agents
 
-Use `/init` when the repository has existing agent configuration to absorb. Skip it
-when there is none and you already understand the project — a generated draft you
-then have to cut down can cost more than writing 60 good lines.
-
-Either way the output is a **draft**. Every command in it still has to be run, and
-every claim still has to be checked, before it is committed.
-
-## 2. Migrating from GitHub Copilot
-
-The mapping is close to one-to-one:
-
-| Copilot | Claude Code |
-| --- | --- |
-| `.github/copilot-instructions.md` | root `AGENTS.md` |
-| `.github/instructions/*.instructions.md` with `applyTo:` | `.claude/rules/*.md` with `paths:` |
-| `applyTo: 'src/**/*.ts'` | `paths: ["src/**/*.ts"]` |
-| `.github/skills/<name>/SKILL.md` | `.agents/skills/<name>/SKILL.md` |
-| `.github/prompts/*.prompt.md` | a skill — Claude Code has no separate prompt layer |
-
-Two differences that matter when porting:
-
-- `applyTo` takes a single glob string; `paths` takes a YAML list, so several
-  Copilot instruction files that differ only by glob often collapse into one rule.
-- Copilot may apply an instruction file by semantic match on its `description` even
-  without an `applyTo` match. Claude Code's `paths` does not work that way — it
-  matches globs only. An instruction that relied on description matching needs to
-  become a skill, where description routing is the mechanism.
-
-`/import` (Claude Code v2.1.213 or later) brings a supported agent's configuration
-across in one step, appending instruction files such as `AGENTS.md` to the matching
-`AGENTS.md` and carrying over MCP servers, commands, subagents and skills. It is a
-one-time copy, not a live link, so the copies diverge from that point on.
-
-**Do not port an instruction you have not verified.** Instruction files rot quietly,
-and a migration is where the rot becomes permanent. Check each claim against the
-current code before it lands in `AGENTS.md`.
+Inspect the project's native root and nested instructions, overrides, and active fallbacks. Also inventory Copilot's repository instructions, scoped `applyTo` files, Cursor rules, and existing Claude instructions. Preserve the team's ownership, verified meaning, and applicable paths. Put a directory-owned convention beside its code. Give centrally owned file-type rules an explicit conditional read instruction; keep procedures or semantic task triggers in a skill. Verify converted paths against existing files. Migration creates a maintenance obligation for each copy, so prefer a pointer to a shared source. Verify every claim before adopting it.
 
 ## 3. Inspection order
 
@@ -114,22 +72,9 @@ one and it propagates.
 3. A nested `AGENTS.md` per package **only** if the repository is already a monorepo
    with distinct owners. See [`monorepos-and-scale.md`](./monorepos-and-scale.md).
 4. `docs/decisions/README.md` if decision records exist or the team wants them.
-5. Verify with `codex debug prompt-input`, then hand the result to a human who knows the project.
+5. Verify with `codex debug prompt-input` at the root and affected subdirectories, then hand the result to a human who knows the project.
    A first pass is a proposal, not a finished artifact.
 
 ## Sources
 
-Claude Code documentation, verified 2026-08-17:
-
-- [How Claude remembers your project](https://code.claude.com/docs/en/memory) — `/init`
-  and which other agents' rule files it reads
-- [Slash commands](https://code.claude.com/docs/en/commands) — `/init`, `/import`,
-  `codex debug prompt-input`
-
-**The command behaviour described here is gated on Claude Code versions and will
-drift.** `/import` requires v2.1.213 or later, and what `/init` reads expands with
-releases — `CLAUDE_CODE_NEW_INIT=1` currently adds `AGENTS.md`, `.devin/rules/`,
-`.windsurf/rules/` and `.clinerules` to the Cursor and Copilot files it reads by
-default. Check before promising a migration path. Where the documentation disagrees
-with this reference, **the documentation is right** — treat a mismatch as a signal to
-update this file, not as a defect in the tool.
+[Codex project instruction discovery](https://developers.openai.com/codex/guides/agents-md/)

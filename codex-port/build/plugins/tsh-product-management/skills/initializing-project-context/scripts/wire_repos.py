@@ -206,7 +206,7 @@ def remember(slug, kb, url):
     write_text(reg, json.dumps(data, indent=2) + "\n")
 
 
-def main():
+def main(prepare_targets=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--kb", required=True, help="the knowledge-base clone of the person running this")
     ap.add_argument("--slug", required=True)
@@ -233,7 +233,7 @@ def main():
                   "Check the URL and that your SSH key or credential helper works without a prompt.",
                   file=sys.stderr)
             return 2
-        clash = locator.other_projects(a.slug, a.url)
+        clash = locator.other_projects(a.slug, a.url, (kb, *a.local, *a.commit))
         if clash:
             print(f"error: {locator.taken_message(a.slug)}\n  " + "\n  ".join(clash)
                   + "\nNothing was written.", file=sys.stderr)
@@ -243,6 +243,8 @@ def main():
               "the project has one (a committed local path would be wrong on every other machine).")
         a.local, a.commit = a.local + a.commit, []
 
+    if prepare_targets:
+        prepare_targets()
     plugin = f"{a.slug}-shared@{a.slug}-context"
     git_source = {"source": "git", "url": a.url, "sparsePaths": [".claude-plugin", "plugins"]} if a.url else None
     failures = 0

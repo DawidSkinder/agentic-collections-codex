@@ -25,7 +25,7 @@ Append to root `AGENTS.md`, adapting only the paths (section 4):
 ## Keeping context and decisions current
 
 - When the project's structure, conventions, commands or tooling change in a way
-  this file or `.claude/rules/` should reflect, update the affected file in the
+  this file or a referenced scoped rule should reflect, update the affected file in the
   same change. With the `tsh-core` plugin installed, invoke
   `$tsh-core:managing-claude-context`; without it, revise by hand and keep this
   file under 200 lines.
@@ -36,9 +36,7 @@ Append to root `AGENTS.md`, adapting only the paths (section 4):
   `docs/decisions/README.md` in the same change.
 ```
 
-Every path stays in backticks. Written bare with a leading `@`, a path becomes
-an import and loads the file at launch — the rule and its rationale are owned by
-`managing-claude-context`; this template exists to comply with it.
+Keep the paths in backticks and include the condition for reading each file. Codex follows the instruction when the work calls for it.
 
 A third bullet joins the block only where the repository has adopted a domain
 dictionary — appended to a repository with none, it is a dead instruction, the same
@@ -56,12 +54,7 @@ exists:
 
 ## 3. Why the phrasing is conditional
 
-`tsh-core` installs at **user scope** — each teammate individually, not the
-repository. The `AGENTS.md` this block lands in is read by every contributor,
-including those who have never installed a plugin. An unconditional
-"invoke `/tsh-core:…`" is a dead instruction for them; the conditional form
-degrades to a manual procedure that still gets the file updated. Never write the
-skill invocation as the only path to the outcome.
+A teammate may use a different installation or open a checkout before enabling the plugin. Keep the conditional wording and the manual procedure so that the instructions work in either case.
 
 The skill names are written out in full precisely because they may be all a
 reader without the plugin ever sees: a name like `managing-decision-records`

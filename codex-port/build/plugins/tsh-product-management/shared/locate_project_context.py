@@ -292,7 +292,10 @@ def known_marketplace(name):
     return None
 
 
-def other_projects(slug, url):
+from context_marketplaces import native_conflicts
+
+
+def other_projects(slug, url, scopes=()):
     """Where on this machine `<slug>-context` already names a project other than the
     one at URL, one line each: a place that knows another URL. A place with no URL
     (a project with no remote yet) proves nothing, and neither does a repository
@@ -315,7 +318,7 @@ def other_projects(slug, url):
         theirs = origin_of(where) if kind == "directory" else where
         if theirs and not same_url(theirs, url):
             found.append(f"Claude Code marketplace {slug}-context: {where} ({theirs})")
-    return found
+    return found + native_conflicts(slug, scopes, url=url, git=git, same_url=same_url)
 
 
 def names_in_use(slug, target):
@@ -346,7 +349,7 @@ def names_in_use(slug, target):
         if (elsewhere(url=where) if kind != "directory"
                 else os.path.isdir(where) and elsewhere(where, origin_of(where))):
             found.append(f"Claude Code marketplace {slug}-context: {where}")
-    return found
+    return found + native_conflicts(slug, (target,), target=target, git=git, same_url=same_url)
 
 
 def taken_message(slug):
@@ -354,7 +357,7 @@ def taken_message(slug):
             f"share a name: its knowledge is not read here, and the {slug}-shared skills in this "
             f"repository may be that project's. One of the two must be renamed — the project lead "
             f"decides. If the other project is no longer used on this machine, remove `{slug}` "
-            f"from {registry_path()} and run `claude plugin marketplace remove {slug}-context`.")
+            f"from {registry_path()} and remove the obsolete marketplace in the host or project settings identified by the conflict.")
 
 
 # --- main -------------------------------------------------------------------------
@@ -439,7 +442,7 @@ def main():
         search_from = repo
     url = source.get("url", "") if source.get("source") == "git" else ""
 
-    clash = other_projects(slug, url)
+    clash = other_projects(slug, url, (start,))
     if clash:
         emit(SLUG=slug, URL=url)
         for c in clash:

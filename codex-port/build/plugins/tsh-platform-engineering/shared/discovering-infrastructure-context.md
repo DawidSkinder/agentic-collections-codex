@@ -14,7 +14,7 @@ mix two conventions inside one file.
 
 Order of authority:
 
-1. **Project instructions** — `CLAUDE.md`, `.claude/rules/`, decision records under
+1. **Project instructions** — `AGENTS.md`, referenced scoped rules, decision records under
    `docs/decisions/`, `infrastructure/README.md`, `.devops/instructions.md`. A recorded
    decision with status `Accepted` settles the question it covers; do not re-open one
    as a side effect of an unrelated change.
@@ -92,3 +92,5 @@ that this was a default, not a decision.
 Before implementing, state the platform, dialect, cloud, pinned versions, and any
 project convention that overrides a plugin default. If discovery turned up nothing
 for a category, say so rather than assuming the plugin default silently applies.
+
+For each touched directory, read the applicable Codex project instructions from the root to that directory. In each directory use the first nonempty `AGENTS.override.md`, `AGENTS.md`, or configured fallback. Read the rule sources those files name for the touched paths. In an attached project also read the existing TSH pointer in `CLAUDE.md` or `CLAUDE.local.md` when locating its project-checks or knowledge-base records.

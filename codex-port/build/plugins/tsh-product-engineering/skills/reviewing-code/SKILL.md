@@ -77,7 +77,7 @@ Review progress:
 ```
 
 **Step 1 — Understand the task and the plan.** Read the research notes, the plan, and
-the project's instructions (`CLAUDE.md`, rules, decision records) for the touched
+the project's instructions (`AGENTS.md`, rules, decision records) for the touched
 area. Establish what was supposed to change and by what standard.
 
 **Step 2 — Compare implementation to both.** Walk the change set against the plan's
@@ -91,7 +91,7 @@ table.
 **Step 4 — Run tests, linters, and build.** Unit, integration, and e2e suites as they
 exist in the project, then static analysis, formatting, and the build. Use the
 project's own commands: the plan's Technical Context lists them, and the project's
-verification skill, when `CLAUDE.md` or the skill listing names one, supplies what no
+verification skill, when `AGENTS.md` or the skill listing names one, supplies what no
 plan states — its boundaries apply either way. Record failures
 verbatim. Run the suites within the scope the caller set: a standalone review with no
 stated scope runs everything, e2e included; when the delegation assigns functional
@@ -119,7 +119,7 @@ object-level authz (the most common and highest-severity classes), injection, un
 deserialization, mass assignment, sensitive-data exposure, hardcoded secrets, crypto
 and auth weaknesses, SSRF, vulnerable dependencies, and security misconfiguration. The
 checklist is a floor: a project's own security rules outrank it and are applied first
-— its security-invariant skill, when `CLAUDE.md` or the skill listing names one — and
+— its security-invariant skill, when `AGENTS.md` or the skill listing names one — and
 when a stack skill is available this session its security rows run on top of the
 baseline. A change that only needs the baseline still gets it; nothing here replaces a
 dedicated audit when the task is to audit a whole service rather than review a change.
@@ -137,3 +137,5 @@ Ships in this plugin — if this skill loaded, it is installed.
 
 - [`discovering-technical-context`](../discovering-technical-context/SKILL.md) —
   establishes the conventions the review judges against.
+
+For each touched directory, read the applicable Codex project instructions from the root to that directory. In each directory use the first nonempty `AGENTS.override.md`, `AGENTS.md`, or configured fallback. Read the rule sources those files name for the touched paths. In an attached project also read the existing TSH pointer in `CLAUDE.md` or `CLAUDE.local.md` when locating its project-checks or knowledge-base records.

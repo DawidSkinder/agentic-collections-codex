@@ -1,6 +1,6 @@
 {
   "name": "tsh-stack-aws",
-  "version": "0.1.1+codex.c1840cf6be37f61a",
+  "version": "0.1.1+codex.7709f361b0b62ecb",
   "description": "AWS-specific infrastructure guidance: Terraform module patterns for VPC, EKS, RDS and S3, Well-Architected defaults, and a full evidence-based AWS cost and tagging audit that reads infrastructure code then validates it against the live account.",
   "author": {
     "name": "The Software House",

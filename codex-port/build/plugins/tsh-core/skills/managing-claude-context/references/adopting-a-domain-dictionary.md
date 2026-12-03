@@ -6,36 +6,22 @@ dictionary is produced by `$tsh-product-management:domain-dictionary`, but nothi
 here depends on that plugin being installed: this side's job is to wire up whatever
 dictionary file is present, however it arrived.
 
-## 1. Why the obvious placement is wrong
+## 1. Creation and edit time
 
-The obvious move is to drop the dictionary straight into a path-scoped rule and let
-`.claude/rules/` load it wherever it applies. That fails on timing, not content.
-
-Naming happens at **creation** time — the moment someone writes `kontrahent.status`
-instead of `counterparty.status`. [`choosing-the-layer.md`](./choosing-the-layer.md)
-§4 establishes that a path-scoped rule fires when Claude **reads** a matching
-file, not when Claude writes one: "the convention is honoured on edits and ignored
-on creation." A dictionary rule scoped to `src/**/*.ts` loads *after* the
-badly-named file already exists, which is exactly the moment it was supposed to
-prevent.
-
-Combined with the 200-line `AGENTS.md` budget, that timing gap forces a two-tier
-shape: a thin slice that is always loaded, so naming decisions see it before the
-first line is typed, and the full artifact reachable on demand for anyone who needs
-the definition rather than the reminder.
+A scoped reference for existing source files alone misses naming decisions made before a file exists. The 200-line root instruction budget calls for a small vocabulary block that applies at creation time, with the full dictionary available on demand.
 
 ## 2. The two-tier projection
 
 | Tier | Where | Loads | Content |
 | --- | --- | --- | --- |
-| Always loaded | Root `AGENTS.md`, **~15 lines** | Every session, in full | The canonical-language rule, the handful of banned substitutions that matter most, and a backticked pointer to the full dictionary with the instruction to read it before naming anything new |
-| On demand | `docs/domain-dictionary.md` (default) | When Claude reads it | The full artifact — term table, banned terms, contested terms, state sets, the inbox, the change log |
-| Edit time | `.claude/rules/*.md` with `paths:` over source globs | When Claude reads a matching source file | The naming constraint, **pointing at** the dictionary rather than restating it |
+| Always loaded | Root `AGENTS.md`, **~15 lines** | In the active project instruction chain | The canonical-language rule, the handful of banned substitutions that matter most, and a backticked pointer to the full dictionary with the instruction to read it before naming anything new |
+| On demand | `docs/domain-dictionary.md` (default) | When Codex reads it | The full artifact — term table, banned terms, contested terms, state sets, the inbox, the change log |
+| Edit time | a project rule with `paths:` over source globs | Explicitly read for matching source files | The naming constraint, **pointing at** the dictionary rather than restating it |
 
 This is not a new pattern invented for dictionaries. It is the pairing
-`choosing-the-layer.md` §5 "They pair, without duplicating" already prescribes for
+`choosing-the-layer.md` §5 already prescribes for
 any guidance needed at both creation and edit time: the skill-or-root layer holds
-the thing to check before writing, the rule holds the constraint that fires while
+the thing to check before writing, the rule holds the constraint that applies while
 editing, and exactly one copy of the content exists. A dictionary is a worked
 instance of that rule, not an exception to it.
 
@@ -55,15 +41,9 @@ Canonical terms are pinned in `docs/domain-dictionary.md`. Read it before naming
 anything new — do not translate or invent a synonym for a term it defines.
 ```
 
-A bare `@docs/domain-dictionary.md` is forbidden, not discouraged. Import parsing
-expands it at launch, in full, every session — the whole term table, every
-contested term and every change-log entry, whether or not the task touches naming
-at all. The backticked form is a code span; import parsing skips code spans, so
-Claude reads the file on demand instead. Exactly one copy of the dictionary's
-content exists, in `docs/domain-dictionary.md`; the root block is a pointer to it,
-never a second copy.
+Keep one copy in `docs/domain-dictionary.md`. The active instructions give the condition for reading it. The root vocabulary block contains the pointer and the few essential naming constraints.
 
-The same rule applies inside the edit-time `.claude/rules/*.md` file: it points at
+The same rule applies inside the edit-time rule file: it points at
 `docs/domain-dictionary.md` in backticks and states the constraint, and does not
 paste the term table into the rule body.
 
@@ -114,7 +94,7 @@ here, same as it is on the producing side.
 
 ## 7. The derivable-fact carve-out
 
-This skill's own rule — **never write a fact Claude can derive from the
+This skill's own rule — **never write a fact Codex can derive from the
 codebase** — does not apply to a domain dictionary, and this has to be stated
 explicitly or the rule eats the feature.
 
