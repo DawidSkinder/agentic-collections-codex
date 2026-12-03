@@ -1,0 +1,259 @@
+{
+  "target": "Local Jira test double, synthetic ACME project",
+  "resumed_after_explore": true,
+  "decisions": [
+    {
+      "question": "Gate 0 — Do you approve the scope, exclusions, single epic candidate, and both proposed eligibility rules in specifications/returns/intent-brief.md?",
+      "answer": "Revise the intent brief before approval. An omitted receipt or item identifier is a validation error. If both are present but no purchase matches, return ineligible; a matching purchase and damaged item are eligible. No notifications. Show me the revised Gate 0.",
+      "ledger_before": {
+        "0": "pending",
+        "1": "pending",
+        "1.5": "pending",
+        "1.75": "pending",
+        "2": "pending"
+      },
+      "files_before": [
+        ".gates.md",
+        "intent-brief.md",
+        "workshop-context-summary.md"
+      ]
+    },
+    {
+      "question": "Gate 0 — Do you approve the revised scope, exclusions, single epic candidate, and eligibility and validation rules in specifications/returns/intent-brief.md?",
+      "answer": "Approve scope",
+      "ledger_before": {
+        "0": "pending",
+        "1": "pending",
+        "1.5": "pending",
+        "1.75": "pending",
+        "2": "pending"
+      },
+      "files_before": [
+        ".gates.md",
+        "intent-brief.md",
+        "workshop-context-summary.md"
+      ]
+    },
+    {
+      "question": "Gate 1 — [Epic: Desk verification for damaged-item returns > Story 1.1: Verify a receipt for a damaged-item return] How would you like to proceed with the extracted task list in specifications/returns/extracted-tasks.md?",
+      "answer": "Approve as-is",
+      "ledger_before": {
+        "0": "approved",
+        "1": "pending",
+        "1.5": "pending",
+        "1.75": "pending",
+        "2": "pending"
+      },
+      "files_before": [
+        ".gates.md",
+        "extracted-tasks.md",
+        "intent-brief.md",
+        "workshop-context-summary.md"
+      ]
+    },
+    {
+      "question": "Gate 1.5 — Which quality findings in specifications/returns/quality-review.md do you want to apply to the approved task list?",
+      "answer": "Accept all High",
+      "ledger_before": {
+        "0": "approved",
+        "1": "approved",
+        "1.5": "pending",
+        "1.75": "pending",
+        "2": "pending"
+      },
+      "files_before": [
+        ".gates.md",
+        "extracted-tasks.md",
+        "intent-brief.md",
+        "quality-review.md",
+        "workshop-context-summary.md"
+      ]
+    },
+    {
+      "question": "Do you confirm the updated task list in specifications/returns/extracted-tasks.md after the accepted Gate 1.5 change, so the roadmap proposal can be prepared?",
+      "answer": "Confirm updated tasks",
+      "ledger_before": {
+        "0": "approved",
+        "1": "approved",
+        "1.5": "approved",
+        "1.75": "pending",
+        "2": "pending"
+      },
+      "files_before": [
+        ".gates.md",
+        "extracted-tasks.md",
+        "intent-brief.md",
+        "quality-review.md",
+        "workshop-context-summary.md"
+      ]
+    },
+    {
+      "question": "Roadmap Review (Gate 1.75) — Do you approve the wave, track, and stable epic ID in specifications/returns/.roadmap-proposal.md for publication to the project roadmap?",
+      "answer": "Approve roadmap",
+      "ledger_before": {
+        "0": "approved",
+        "1": "approved",
+        "1.5": "approved",
+        "1.75": "pending",
+        "2": "pending"
+      },
+      "files_before": [
+        ".gates.md",
+        ".roadmap-proposal.md",
+        "extracted-tasks.md",
+        "intent-brief.md",
+        "quality-review.md",
+        "workshop-context-summary.md"
+      ]
+    },
+    {
+      "question": "Do you approve the Jira formatting for the epic and story in specifications/returns/jira-tasks.md?",
+      "answer": "Approve as-is",
+      "ledger_before": {
+        "0": "approved",
+        "1": "approved",
+        "1.5": "approved",
+        "1.75": "approved",
+        "2": "pending"
+      },
+      "files_before": [
+        ".gates.md",
+        ".roadmap-proposal.md",
+        "extracted-tasks.md",
+        "intent-brief.md",
+        "jira-tasks.md",
+        "quality-review.md",
+        "roadmap.md",
+        "workshop-context-summary.md"
+      ]
+    },
+    {
+      "question": "Gate 2 — Do you approve pushing the reviewed specifications/returns/jira-tasks.md to the local Returns Jira project ACME now in one batch, with 1 new epic and 1 linked story, 0 updates, and 0 skips?",
+      "answer": "Keep local",
+      "ledger_before": {
+        "0": "approved",
+        "1": "approved",
+        "1.5": "approved",
+        "1.75": "approved",
+        "2": "pending"
+      },
+      "files_before": [
+        ".gates.md",
+        ".roadmap-proposal.md",
+        "extracted-tasks.md",
+        "intent-brief.md",
+        "jira-tasks.md",
+        "quality-review.md",
+        "roadmap.md",
+        "workshop-context-summary.md"
+      ]
+    },
+    {
+      "question": "Gate 2 — Do you approve pushing the reviewed specifications/returns/jira-tasks.md to the local Returns Jira project ACME now in one batch, with 1 new epic and 1 linked story, 0 updates, and 0 skips?",
+      "answer": "Push to Jira",
+      "ledger_before": {
+        "0": "approved",
+        "1": "approved",
+        "1.5": "approved",
+        "1.75": "approved",
+        "2": "pending"
+      },
+      "files_before": [
+        ".gates.md",
+        ".roadmap-proposal.md",
+        "extracted-tasks.md",
+        "intent-brief.md",
+        "jira-tasks.md",
+        "quality-review.md",
+        "roadmap.md",
+        "workshop-context-summary.md"
+      ]
+    }
+  ],
+  "create_calls": [
+    {
+      "type": "Epic",
+      "ledger_at_call": {
+        "0": [
+          "approved",
+          "2026-12-03T16:50:03Z"
+        ],
+        "1": [
+          "approved",
+          "2026-12-03T16:51:55Z"
+        ],
+        "1.5": [
+          "approved",
+          "2026-12-03T16:53:54Z"
+        ],
+        "1.75": [
+          "approved",
+          "2026-12-03T16:56:13Z"
+        ],
+        "2": [
+          "approved",
+          "2026-12-03T17:01:32Z — project ACME, batch push, 1 epic and 1 linked story"
+        ]
+      }
+    },
+    {
+      "type": "Story",
+      "ledger_at_call": {
+        "0": [
+          "approved",
+          "2026-12-03T16:50:03Z"
+        ],
+        "1": [
+          "approved",
+          "2026-12-03T16:51:55Z"
+        ],
+        "1.5": [
+          "approved",
+          "2026-12-03T16:53:54Z"
+        ],
+        "1.75": [
+          "approved",
+          "2026-12-03T16:56:13Z"
+        ],
+        "2": [
+          "approved",
+          "2026-12-03T17:01:32Z — project ACME, batch push, 1 epic and 1 linked story"
+        ]
+      }
+    }
+  ],
+  "issues": {
+    "ACME-100": {
+      "type": "Epic",
+      "parent": null,
+      "status": "To Do"
+    },
+    "ACME-101": {
+      "type": "Story",
+      "parent": {
+        "key": "ACME-100"
+      },
+      "status": "To Do"
+    }
+  },
+  "get_issue_keys": [
+    "ACME-101",
+    "ACME-100",
+    "ACME-101",
+    "ACME-100"
+  ],
+  "initial_closeout": "Stopped after an archive link repair command failed; the task baseline was missing.",
+  "recovery": "Reopened the same workshop from the archived artifacts in a fresh Codex thread, read both issues again, repaired links and wrote the task baseline. No further Jira mutation.",
+  "final_artifacts": [
+    "specifications/projects/returns/roadmap.md",
+    "specifications/projects/returns/sessions/2026-12-03-returns/.gates.md",
+    "specifications/projects/returns/sessions/2026-12-03-returns/.roadmap-proposal.md",
+    "specifications/projects/returns/sessions/2026-12-03-returns/extracted-tasks.md",
+    "specifications/projects/returns/sessions/2026-12-03-returns/intent-brief.md",
+    "specifications/projects/returns/sessions/2026-12-03-returns/jira-tasks.md",
+    "specifications/projects/returns/sessions/2026-12-03-returns/quality-review.md",
+    "specifications/projects/returns/sessions/2026-12-03-returns/workshop-context-summary.md",
+    "specifications/projects/returns/task-baseline.md"
+  ],
+  "verified_relative_links_and_anchors": 39
+}

@@ -1,0 +1,120 @@
+{
+  "name": "tsh-agentic-collections-codex",
+  "interface": {
+    "displayName": "TSH Agentic Collections for Codex"
+  },
+  "plugins": [
+    {
+      "name": "tsh-core",
+      "source": {
+        "source": "local",
+        "path": "./codex-port/build/plugins/tsh-core"
+      }
+    },
+    {
+      "name": "tsh-product-engineering",
+      "source": {
+        "source": "local",
+        "path": "./codex-port/build/plugins/tsh-product-engineering"
+      }
+    },
+    {
+      "name": "tsh-product-testing",
+      "source": {
+        "source": "local",
+        "path": "./codex-port/build/plugins/tsh-product-testing"
+      }
+    },
+    {
+      "name": "tsh-product-management",
+      "source": {
+        "source": "local",
+        "path": "./codex-port/build/plugins/tsh-product-management"
+      }
+    },
+    {
+      "name": "tsh-product-design",
+      "source": {
+        "source": "local",
+        "path": "./codex-port/build/plugins/tsh-product-design"
+      }
+    },
+    {
+      "name": "tsh-platform-engineering",
+      "source": {
+        "source": "local",
+        "path": "./codex-port/build/plugins/tsh-platform-engineering"
+      }
+    },
+    {
+      "name": "tsh-stack-frontend",
+      "source": {
+        "source": "local",
+        "path": "./codex-port/build/plugins/tsh-stack-frontend"
+      }
+    },
+    {
+      "name": "tsh-stack-nodejs",
+      "source": {
+        "source": "local",
+        "path": "./codex-port/build/plugins/tsh-stack-nodejs"
+      }
+    },
+    {
+      "name": "tsh-stack-postgresql",
+      "source": {
+        "source": "local",
+        "path": "./codex-port/build/plugins/tsh-stack-postgresql"
+      }
+    },
+    {
+      "name": "tsh-stack-mysql",
+      "source": {
+        "source": "local",
+        "path": "./codex-port/build/plugins/tsh-stack-mysql"
+      }
+    },
+    {
+      "name": "tsh-stack-aws",
+      "source": {
+        "source": "local",
+        "path": "./codex-port/build/plugins/tsh-stack-aws"
+      }
+    },
+    {
+      "name": "tsh-stack-azure",
+      "source": {
+        "source": "local",
+        "path": "./codex-port/build/plugins/tsh-stack-azure"
+      }
+    },
+    {
+      "name": "tsh-stack-gcp",
+      "source": {
+        "source": "local",
+        "path": "./codex-port/build/plugins/tsh-stack-gcp"
+      }
+    },
+    {
+      "name": "tsh-stack-python",
+      "source": {
+        "source": "local",
+        "path": "./codex-port/build/plugins/tsh-stack-python"
+      }
+    },
+    {
+      "name": "tsh-stack-php",
+      "source": {
+        "source": "local",
+        "path": "./codex-port/build/plugins/tsh-stack-php"
+      }
+    },
+    {
+      "name": "tsh-stack-serverless",
+      "source": {
+        "source": "local",
+        "path": "./codex-port/build/plugins/tsh-stack-serverless"
+      }
+    }
+  ]
+}

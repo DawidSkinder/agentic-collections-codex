@@ -1,0 +1,49 @@
+project_doc_fallback_filenames = ["CLAUDE.md"]
+
+[plugins."tsh-core@tsh-agentic-collections-codex"]
+enabled = true
+
+[plugins."tsh-product-engineering@tsh-agentic-collections-codex"]
+enabled = true
+
+[plugins."tsh-product-testing@tsh-agentic-collections-codex"]
+enabled = true
+
+[plugins."tsh-product-management@tsh-agentic-collections-codex"]
+enabled = true
+
+[plugins."tsh-product-design@tsh-agentic-collections-codex"]
+enabled = true
+
+[plugins."tsh-platform-engineering@tsh-agentic-collections-codex"]
+enabled = true
+
+[plugins."tsh-stack-frontend@tsh-agentic-collections-codex"]
+enabled = true
+
+[plugins."tsh-stack-nodejs@tsh-agentic-collections-codex"]
+enabled = true
+
+[plugins."tsh-stack-postgresql@tsh-agentic-collections-codex"]
+enabled = true
+
+[plugins."tsh-stack-mysql@tsh-agentic-collections-codex"]
+enabled = true
+
+[plugins."tsh-stack-aws@tsh-agentic-collections-codex"]
+enabled = true
+
+[plugins."tsh-stack-azure@tsh-agentic-collections-codex"]
+enabled = true
+
+[plugins."tsh-stack-gcp@tsh-agentic-collections-codex"]
+enabled = true
+
+[plugins."tsh-stack-python@tsh-agentic-collections-codex"]
+enabled = true
+
+[plugins."tsh-stack-php@tsh-agentic-collections-codex"]
+enabled = true
+
+[plugins."tsh-stack-serverless@tsh-agentic-collections-codex"]
+enabled = true
