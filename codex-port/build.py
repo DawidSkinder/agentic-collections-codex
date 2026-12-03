@@ -127,6 +127,38 @@ def host_text(text, relative):
     if "initializing-project-context" in relative.parts:
         text = text.replace("wire_repos.py", "wire_codex.py")
     if relative.as_posix() == "skills/initializing-project-context/references/installation-mechanics.md":
+        text = text.replace("git remote add origin <URL>\ngit push -u origin main",
+                            'python3 "${TSH_SKILL_DIR}/scripts/context_repo_git.py" remote "<CONTEXT_DIR>" <URL>\n'
+                            'python3 "${TSH_SKILL_DIR}/scripts/context_repo_git.py" first-push "<CONTEXT_DIR>" --yes')
+    if relative.as_posix() == "skills/initializing-project-context/references/question-contract.md":
+        text = text.replace("May the team commit Claude Code configuration", "May the team commit Claude Code and Codex configuration")
+        text = text.replace(
+            "settings, the project pointer in CLAUDE.md, and read access for you",
+            "team mode: .claude/settings.json, the CLAUDE.md pointer, .agents/plugins/marketplace.json and .codex/config.toml "
+            "for your pull request; private read settings in .claude/settings.local.json and local Git exclusions",
+        )
+        text = text.replace(
+            "local mode: config stays on this machine, git ignores it; each teammate connects it themselves",
+            "local mode: .claude/settings.local.json, CLAUDE.local.md and .codex/config.toml stay on this machine "
+            "via local Git exclusions; each teammate connects it themselves",
+        )
+        text = text.replace(
+            "`.claude/settings.json` and a `CLAUDE.md` block, for you to commit in a pull request",
+            "`.claude/settings.json`, the `CLAUDE.md` block, `.agents/plugins/marketplace.json` and `.codex/config.toml` "
+            "for your pull request; private read access in `.claude/settings.local.json` and local Git exclusions",
+        )
+        text = text.replace(
+            "local mode: `settings.local.json` and `CLAUDE.local.md`, ignored by git",
+            "local mode: `.claude/settings.local.json`, `CLAUDE.local.md` and `.codex/config.toml`, ignored via `.git/info/exclude`",
+        )
+        text = text.replace(
+            "Never asked without a reachable, empty remote.",
+            "Before this same P group, show the publication preflight result. If it identifies an offline Codex "
+            "catalog that needs a portable source, name the catalog file, the source, the catalog-only local commit "
+            "and the target branch and URL in the question. Choosing to push manually leaves these actions to the person. "
+            "Never asked without a reachable, empty remote.",
+        )
+    if relative.as_posix() == "skills/initializing-project-context/references/installation-mechanics.md":
         text = text.replace("write the two files listed, to commit in a pull request",
                             "list the Claude and Codex files for the human-reviewed pull request")
         text = text.replace("claude plugin validate marketplace ✔, plugin ✔ · claude plugin list",
@@ -374,8 +406,12 @@ def build_plugin(source, output, agents):
     for path in sorted(source.glob("agents/*.md")):
         name, config = agent_text(path, plugin, output)
         (agents / f"{name}.toml").write_text(config, encoding="utf-8")
+        roles = output / "shared/codex/roles"
+        roles.mkdir(parents=True, exist_ok=True)
+        (roles / f"{name}.toml").write_text(config, encoding="utf-8")
     if plugin == "tsh-product-management":
         add_product_management_adapters(source, output)
+        shutil.copy2(PORT / "adapters/plugin_roles.py", output / "shared/codex/plugin_roles.py")
     if (source / "agents").is_dir():
         add_worker_hook(source, output)
 
@@ -458,6 +494,11 @@ def add_product_management_adapters(source, output):
     shutil.copy2(PORT / "adapters/jira-pre-tool-use.mjs", hooks)
     shutil.copy2(PORT / "adapters/guard-project-context.mjs", hooks)
     shutil.copy2(PORT / "adapters/load-project-context.mjs", hooks)
+    scripts = output / "skills/initializing-project-context/scripts"
+    (scripts / "scaffold.py").rename(scripts / "scaffold_upstream.py")
+    shutil.copy2(PORT / "adapters/scaffold_codex.py", scripts / "scaffold.py")
+    (scripts / "context_repo_git.py").rename(scripts / "context_repo_upstream.py")
+    shutil.copy2(PORT / "adapters/context_repo_codex.py", scripts / "context_repo_git.py")
     shutil.copy2(PORT / "adapters/context-catalog.py", output / "shared")
     shutil.copy2(PORT / "adapters/wire_codex.py", output / "skills/initializing-project-context/scripts")
     upstream = read_json(source / "hooks/hooks.json")["hooks"]["PreToolUse"][0]
@@ -520,38 +561,42 @@ def install_agents(repository, plugins):
     root = Path(result.stdout.strip()).resolve()
     if root != repository:
         raise ValueError(f"Use the repository root: {root}")
-    if plugins:
-        catalog = read_json(ROOT / ".agents/plugins/marketplace.json")
-        unknown = set(plugins) - {entry["name"] for entry in catalog["plugins"]}
-        if unknown:
-            raise ValueError(f"Unknown plugins: {', '.join(sorted(unknown))}")
-    files = {
-        path.name: path.read_text(encoding="utf-8")
-        for path in sorted((PORT / "build/agents").glob("*.toml"))
-        if not plugins or path.stem.split("--", 1)[0] in plugins
-    }
-    if root == ROOT and not plugins:
-        name, config = agent_text(ROOT / ".claude/agents/change-reviewer.md", "")
-        files[f"{name}.toml"] = config
-    destination = root / ".codex/agents"
-    for directory in (destination.parent, destination):
-        if directory.is_symlink():
-            raise ValueError(f"Refusing to write through symlink: {directory}")
-    for name in files:
-        target = destination / name
-        if target.is_symlink() or (target.exists() and not target.read_text(encoding="utf-8").startswith(AGENT_HEADER)):
-            raise ValueError(f"Refusing to replace an unmanaged agent: {target}")
-    if files:
-        destination.mkdir(parents=True, exist_ok=True)
-    for name, config in files.items():
-        (destination / name).write_text(config, encoding="utf-8")
-    print(f"Installed {len(files)} Codex roles under {destination}")
+    catalog = read_json(ROOT / ".agents/plugins/marketplace.json")
+    names = {entry["name"] for entry in catalog["plugins"]}
+    selected = set(plugins) if plugins else names
+    unknown = selected - names
+    if unknown:
+        raise ValueError(f"Unknown plugins: {', '.join(sorted(unknown))}")
+    if root != ROOT:
+        from plugin import manage
+        for name in sorted(selected):
+            manage(root, name, "sync")
+        return
+
+    # A release rebuild must also work offline, before Codex itself is installed.
+    import tomllib
+    from adapters.plugin_roles import apply_roles, plan_roles, read_text
+    settings = tomllib.loads((root / ".codex/config.toml").read_text()).get("plugins", {})
+    changes = []
+    for name in sorted(selected):
+        record = settings.get(f"{name}@{MARKETPLACE}", {})
+        changes.extend(plan_roles(root, PORT / "build/plugins" / name, record.get("enabled") is True))
+    if not plugins:
+        name, reviewer = agent_text(ROOT / ".claude/agents/change-reviewer.md", "")
+        dest = root / ".codex/agents" / f"{name}.toml"
+        before = read_text(dest)
+        if before is not None and not before.startswith(AGENT_HEADER):
+            raise ValueError(f"Refusing to replace an unmanaged repository reviewer: {dest}")
+        if before != reviewer:
+            changes.append((dest, before, reviewer))
+    apply_roles(changes)
+    print(f"Reconciled {len(changes)} native worker files under {root / '.codex/agents'}")
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--agents-for", type=Path, help="also export roles to this Git repository's .codex/agents")
-    parser.add_argument("--plugin", action="append", help="limit exported roles to this plugin; repeat as needed")
+    parser.add_argument("--agents-for", type=Path, help="synchronize enabled plugin roles in this Git project")
+    parser.add_argument("--plugin", action="append", help="synchronize only this plugin; repeat as needed")
     args = parser.parse_args()
     if args.plugin and not args.agents_for:
         parser.error("--plugin requires --agents-for")

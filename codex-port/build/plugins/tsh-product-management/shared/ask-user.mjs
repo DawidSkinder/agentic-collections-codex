@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { createInterface } from "node:readline";
 
 // The form travels over Codex's own MCP connection. Only an elicitation response
@@ -25,6 +26,21 @@ const tool = {
 };
 const setup = { M: ["Mode"], N1: ["Project", "Owner", "Layout", "Layers"],
   N2: ["Scaffold", "Repos", "Client", "Remote"], P: ["Push"], A1: ["URL"], A2: Array(4).fill("Client") };
+const attachmentFiles = "In a team repository, .claude/settings.json, the CLAUDE.md pointer, .agents/plugins/marketplace.json and .codex/config.toml go in your reviewed pull request. Read access may also use private .claude/settings.local.json. In client-local mode, .claude/settings.local.json, CLAUDE.local.md and .codex/config.toml stay private through local Git exclusions. An unpublished knowledge base uses local mode. If an offline installation needs a company package or legacy catalog cached locally, its files stay in private Git metadata.";
+
+function setupMessage({ group, questions }) {
+  if (group === "P") {
+    return "Review the named branch and empty destination below. If the publication preview lists a local-only catalog to migrate, Push also authorizes the displayed catalog-only commit before the first push. Choosing to push yourself leaves both actions for you.";
+  }
+  if (group !== "A2" && group !== "N2") return "Review and submit your answers to continue the TSH workflow.";
+  const policies = JSON.parse(readFileSync(new URL("../hooks/worker-roles.json", import.meta.url), "utf8"));
+  const roles = Object.keys(policies).sort().map(role => ".codex/agents/" + role + ".toml");
+  const workers = "When Product Management is enabled, these native worker files follow the selected repository ownership (private in client mode):\n" + roles.join("\n");
+  if (group === "A2") return attachmentFiles + "\n\n" + workers;
+  const scaffold = "The knowledge base’s first local commit includes AGENTS.md, .agents/plugins/marketplace.json, .codex/config.toml and .claude/settings.json. GUIDE.pdf is included when rendered. Offline setup may cache the company package under private .git/tsh-codex/. Stop leaves the scaffold unwritten.";
+  const wiring = questions.some(q => q.header === "Repos" || q.header === "Client") ? "\n\n" + attachmentFiles : "";
+  return scaffold + wiring + "\n\n" + workers;
+}
 const other = "__tsh_free_text__";
 const text = value => typeof value === "string" && value.trim().length > 0;
 const key = (i, suffix) => "q" + String(i + 1).padStart(2, "0") + "_" + suffix;
@@ -119,7 +135,7 @@ for await (const line of createInterface({ input: process.stdin, crlfDelay: Infi
       const id = "form-" + ++sequence;
       pending.set(id, { id: m.id, questions: m.params.arguments.questions, schema });
       send({ id, method: "elicitation/create", params: { mode: "form",
-        message: "Review and submit your answers to continue the TSH workflow.", requestedSchema: schema } });
+        message: setupMessage(m.params.arguments), requestedSchema: schema } });
     } else send({ id: m.id, error: { code: -32601, message: "Method or tool unavailable." } });
   } catch (e) {
     if (m?.method === "tools/call") output(m.id, { action: "unavailable", reason: e.message }, true);

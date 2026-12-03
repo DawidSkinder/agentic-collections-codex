@@ -11,7 +11,7 @@ import tempfile
 import unittest
 
 PORT = Path(__file__).resolve().parent
-SERVER = PORT / "adapters/ask-user.mjs"
+SERVER = PORT / "build/plugins/tsh-product-management/shared/ask-user.mjs"
 NATIVE = False
 
 
@@ -127,6 +127,32 @@ class FormTests(unittest.TestCase):
             r = self.run_form(args, lambda _: {"action": "accept", "content": response})
             self.assertFalse(r["isError"])
 
+    def test_setup_form_discloses_native_files_without_changing_the_answer(self):
+        for group, header, labels in (("N2", "Scaffold", ["Create", "Stop"]),
+                                      ("A2", "Client", ["Yes — our repository", "No — the client's"])):
+            def decline(request):
+                message = request["params"]["message"]
+                for name in (".codex/config.toml", ".agents/plugins/marketplace.json",
+                             ".codex/agents/tsh-product-management--discovery-analyst.toml"):
+                    self.assertIn(name, message)
+                options = request["params"]["requestedSchema"]["properties"]["q01_choice"]["oneOf"]
+                self.assertEqual([o["const"] for o in options[:-1]], labels)
+                return {"action": "decline"}
+            result = self.run_form({"group": group, "questions": [question(header, labels)]}, decline)
+            self.assertEqual(json.loads(result["content"][0]["text"]), {"action": "decline"})
+
+    def test_manual_push_disposition_preserves_the_original_choice(self):
+        labels = ["Push", "I'll push myself"]
+        args = {"group": "P", "questions": [question("Push", labels)]}
+        def manual(request):
+            message = request["params"]["message"]
+            self.assertIn("catalog-only commit", message)
+            self.assertIn("leaves both actions for you", message)
+            return {"action": "accept", "content": {"q01_choice": labels[1]}}
+        result = self.run_form(args, manual)
+        self.assertEqual(json.loads(result["content"][0]["text"])["answers"],
+                         [{"header": "Push", "selected": [labels[1]]}])
+
     def test_native_codex_elicitation_accepts_and_declines(self):
         if not NATIVE:
             self.skipTest("Use --native to run the installed Codex app-server")
@@ -146,6 +172,8 @@ class FormTests(unittest.TestCase):
             (pkg / ".codex-plugin").mkdir(parents=True)
             (pkg / "shared").mkdir()
             shutil.copyfile(SERVER, pkg / "shared/ask-user.mjs")
+            (pkg / "hooks").mkdir()
+            shutil.copyfile(SERVER.parents[1] / "hooks/worker-roles.json", pkg / "hooks/worker-roles.json")
             # Consume the actual built manifest/stdio declaration from this checkout.
             built = PORT / "build/plugins" / plugin
             shutil.copyfile(built / ".mcp.json", pkg / ".mcp.json")

@@ -25,7 +25,12 @@ python3 codex-port/test-port.py
 
 Open the trusted project in a fresh Codex session and review its hook definitions before using guarded workflows. The project contains 15 static routing supplements, five worker-boundary hooks, three Product Management hooks and one repository review hook. Rebuilding does not grant trust. The native version includes the upstream version and a reproducible fingerprint of the generated package, so corrections to an adapter reach the installed cache even when TSH retains its original release number. The generated package trees live under `codex-port/build/`.
 
-To export native roles into a different, approved Git project, pass its root to `--agents-for`. The optional, repeatable `--plugin` selects which collection roles to export. The source checkout alone receives its repository change reviewer. Knowledge-base attachment uses the ownership, publication and local/team choices in the TSH setup workflow. Its [native wiring adapter](adapters/wire_codex.py) handles project-scoped plugin discovery.
+For another trusted repository, use `python3 codex-port/plugin.py enable <plugin> --project "<repository>"` after making the distribution marketplace available. `disable` updates the same project setting and removes matching port-owned workers. `sync` reconciles workers with the actual native plugin setting after a raw Codex UI or CLI change. Start a fresh session after changing plugin state. An existing chat retains its dispatch tool definitions. If several marketplaces provide the same plugin, give the full `name@marketplace`. The standalone checkout also includes the repository change reviewer.
+
+The TSH knowledge-base setup handles its own scoped plugin and role installation. Team-mode files enter the code repository through its reviewed pull request. Client-local settings and worker files are Git-excluded. The setup preview identifies the native files before the existing decision. [Attachment adapter](adapters/wire_codex.py)
+
+A teammate must be able to read both the knowledge base’s Git remote and the Git repository distributing the Codex port. The port’s distribution URL is distinct from the project knowledge-base URL. For a release received as a ZIP or a checkout without a portable origin, `TSH_CODEX_DISTRIBUTION_URL` supplies the credential-free HTTPS or SSH URL of a Git repository containing the port. The recipient’s own Git credential helper handles authentication. An unpublished, local-only installation can use private Git metadata for its company package.
+
 
 ## Host adapters
 
@@ -45,6 +50,7 @@ python3 codex-port/test-port.py
 python3 codex-port/test-close-workshop.py
 python3 codex-port/test-worker-policy.py
 python3 codex-port/test-context-wiring.py
+python3 codex-port/test-plugin-roles.py --native
 python3 codex-port/test-approval-forms.py --native
 python3 codex-port/test-jira-terminal.py
 node --test codex-port/test-jira-adapter.mjs
@@ -53,5 +59,16 @@ python3 codex-port/tests/worker.py
 ```
 
 The two scripted native transport tests use the installed Codex model catalog to configure a loopback provider. The separate [workshop driver](tests/workshop.py) and [routing evaluations](tests/routing.py) use real model sessions and require the project owner's authorization. The workshop operator supplies each synthetic decision. Routing uses TSH's prompts, plugin combinations and graders and adapts its selection-tool interface to Codex. Both operate in disposable profiles. The [behavior and dictionary driver](tests/behaviour.py) uses the same approval requirement for real-model runs. The [verification report](VERIFICATION.md#routing-and-additional-workflows) links the results of all four checks.
+
+## Pull-request checks
+
+The Quality workflow runs TSH’s source, plugin, Jira, project-context and website checks. The Codex distribution workflow rebuilds the native packages and runs local adapter tests. For a relevant same-repository pull request, a passing Quality run can trigger a paid evaluation on its exact head commit. The repository owner supplies `OPENAI_API_KEY` for Codex or `ANTHROPIC_API_KEY` for Claude and needs access to the configured model. Both evaluators use the trusted default-branch runner and candidate routing declarations. A fork, a dependency-bot branch or a missing key skips the corresponding paid run. The workflows must already be on the hosted default branch.
+
+To reproduce the Codex routing job with an authorized local login and the release-tested CLI, use new directories outside this checkout.
+
+```sh
+ruby codex-port/tests/ci-routing.rb . /path/to/new-routing-inputs
+python3 -B /path/to/new-routing-inputs/codex-port/tests/routing.py --results /path/to/new-routing-results
+```
 
 The collection and its port carry the upstream [MIT license](../LICENSE).

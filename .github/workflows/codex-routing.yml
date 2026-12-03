@@ -1,0 +1,148 @@
+name: Codex routing
+
+# Quality runs on the PR without model secrets. GitHub loads this follow-up
+# workflow from the default branch, even when the candidate changes CI files.
+on:
+  workflow_run:
+    workflows: [Quality]
+    types: [completed]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.workflow_run.pull_requests[0].number || github.event.workflow_run.id }}
+  cancel-in-progress: true
+
+jobs:
+  prepare:
+    if: >-
+      github.event.workflow_run.event == 'pull_request' &&
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.path == '.github/workflows/quality.yml' &&
+      github.event.workflow_run.head_repository.full_name == github.repository &&
+      github.event.workflow_run.pull_requests[0].head.repo.id == github.event.repository.id &&
+      github.event.workflow_run.pull_requests[0].head.sha == github.event.workflow_run.head_sha &&
+      github.event.workflow_run.actor.login != 'dependabot[bot]' &&
+      !startsWith(github.event.workflow_run.head_branch, 'dependabot/')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      has_key: ${{ steps.key.outputs.has_key }}
+    steps:
+      - name: Check out the candidate as data for path filtering and routing
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+          path: candidate
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Check whether this pull request affects routing
+        id: scope
+        env:
+          BASE_SHA: ${{ github.event.workflow_run.pull_requests[0].base.sha }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          status=0
+          git -C candidate diff --quiet --no-ext-diff --no-textconv "$BASE_SHA...$HEAD_SHA" -- \
+            plugins evals .agents/plugins .claude-plugin .codex codex-port .github/workflows/codex-routing.yml .github/workflows/routing-status.yml ':(exclude)codex-port/evidence/**' || status=$?
+          case $status in
+            0) echo 'changed=false' >> "$GITHUB_OUTPUT" ;;
+            1) echo 'changed=true' >> "$GITHUB_OUTPUT" ;;
+            *) exit "$status" ;;
+          esac
+
+      - name: Check for OPENAI_API_KEY
+        id: key
+        if: steps.scope.outputs.changed == 'true'
+        env:
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+        run: |
+          if [ -n "$OPENAI_API_KEY" ]; then
+            echo "has_key=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "has_key=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::Routing evals skipped: OPENAI_API_KEY is not configured."
+          fi
+
+  pending:
+    needs: prepare
+    if: needs.prepare.outputs.has_key == 'true'
+    permissions:
+      statuses: write
+    uses: ./.github/workflows/routing-status.yml
+    with:
+      host: Codex
+      state: pending
+
+  routing:
+    needs: prepare
+    if: needs.prepare.outputs.has_key == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check out the evaluated pull request as data
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+          path: candidate
+          persist-credentials: false
+
+      - name: Check out the trusted default-branch routing driver
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          path: trusted
+          persist-credentials: false
+
+      - name: Prepare the candidate routing declarations and cases
+        run: ruby trusted/codex-port/tests/ci-routing.rb candidate routing-inputs
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - name: Install the release-tested Codex CLI
+        run: npm install --global @openai/codex@0.173.0-alpha.4.1
+
+      - name: Configure the disposable Codex login
+        env:
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          CODEX_HOME: ${{ runner.temp }}/tsh-routing-login
+        run: |
+          umask 077
+          mkdir -p "$CODEX_HOME"
+          printenv OPENAI_API_KEY | codex -c 'cli_auth_credentials_store="file"' login --with-api-key
+
+      - name: Run the native single-turn routing suite
+        working-directory: routing-inputs
+        env:
+          CODEX_HOME: ${{ runner.temp }}/tsh-routing-login
+        run: python3 -B codex-port/tests/routing.py --results "$RUNNER_TEMP/tsh-routing-results"
+
+      - name: Remove the disposable login
+        if: always()
+        run: rm -f -- "$RUNNER_TEMP/tsh-routing-login/auth.json"
+
+      - name: Upload individual grader results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: codex-routing-eval-results
+          path: ${{ runner.temp }}/tsh-routing-results/*.json
+          if-no-files-found: warn
+
+  result:
+    needs: [prepare, pending, routing]
+    if: always() && (needs.prepare.outputs.has_key == 'true' || needs.prepare.result == 'failure')
+    permissions:
+      statuses: write
+    uses: ./.github/workflows/routing-status.yml
+    with:
+      host: Codex
+      state: ${{ needs.routing.result == 'success' && 'success' || needs.routing.result == 'failure' && 'failure' || 'error' }}

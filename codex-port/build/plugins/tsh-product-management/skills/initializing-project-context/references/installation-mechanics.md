@@ -66,8 +66,8 @@ When the person keeps the push for themselves, print exactly:
 # 1. Create an EMPTY repository named <slug>-context on the git host
 #    (no README, no .gitignore — the first push must land in an empty repository).
 # 2. Then, in <CONTEXT_DIR>:
-git remote add origin <URL>
-git push -u origin main
+python3 "${TSH_SKILL_DIR}/scripts/context_repo_git.py" remote "<CONTEXT_DIR>" <URL>
+python3 "${TSH_SKILL_DIR}/scripts/context_repo_git.py" first-push "<CONTEXT_DIR>" --yes
 # 3. Protect the default branch on the host: no direct pushes, one approval,
 #    and the pipeline as a required check.
 # 4. Connect code repositories: $tsh-product-management:initializing-project-context → Attach repository.

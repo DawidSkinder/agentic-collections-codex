@@ -109,6 +109,29 @@ class PackageTests(unittest.TestCase):
             run("git", "-C", kb, "remote", "add", "origin", remote).check_returncode()
             compare("docs/example", 0)
 
+    def test_setup_preview_names_the_native_files_before_the_commit_decision(self):
+        with tempfile.TemporaryDirectory() as scratch:
+            root = Path(scratch)
+            context = root / "preview/preview-context"
+            env = dict(os.environ, HOME=scratch, TSH_CONTEXT_HOME=str(root / "registry"), TSH_CONTEXT_CLAUDE="")
+            args = [sys.executable, CONTEXT / "scaffold.py", "--name", "Preview", "--slug", "preview",
+                    "--owner-tbd", "--parent", root]
+            preview = run(*args, "--dry-run", env=env)
+            preview.check_returncode()
+            self.assertFalse(context.exists())
+            run(*args, env=env).check_returncode()
+            run(sys.executable, MANAGEMENT / "shared/context-catalog.py", context, env=env).check_returncode()
+            run(sys.executable, CONTEXT / "wire_codex.py", "--kb", context, "--slug", "preview", "--self",
+                env=env).check_returncode()
+            for name in ("AGENTS.md", ".agents/plugins/marketplace.json", ".codex/config.toml", ".claude/settings.json"):
+                self.assertIn(name, preview.stdout)
+                self.assertTrue((context / name).is_file(), name)
+            workers = sorted((context / ".codex/agents").glob("tsh-product-management--*.toml"))
+            self.assertEqual(len(workers), 7)
+            for worker in workers:
+                self.assertIn(worker.relative_to(context).as_posix(), preview.stdout)
+            self.assertIn("GUIDE.pdf (if a renderer is available)", preview.stdout)
+
     def test_scaffold_generates_valid_codex_catalog(self):
         with tempfile.TemporaryDirectory() as scratch:
             path = Path(scratch)

@@ -1,0 +1,138 @@
+name: Plugin evals
+
+# Quality runs on the PR without model secrets. GitHub loads this follow-up
+# workflow from the default branch, even when the candidate changes CI files.
+on:
+  workflow_run:
+    workflows: [Quality]
+    types: [completed]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.workflow_run.pull_requests[0].number || github.event.workflow_run.id }}
+  cancel-in-progress: true
+
+jobs:
+  prepare:
+    if: >-
+      github.event.workflow_run.event == 'pull_request' &&
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.path == '.github/workflows/quality.yml' &&
+      github.event.workflow_run.head_repository.full_name == github.repository &&
+      github.event.workflow_run.pull_requests[0].head.repo.id == github.event.repository.id &&
+      github.event.workflow_run.pull_requests[0].head.sha == github.event.workflow_run.head_sha &&
+      github.event.workflow_run.actor.login != 'dependabot[bot]' &&
+      !startsWith(github.event.workflow_run.head_branch, 'dependabot/')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      has_key: ${{ steps.key.outputs.has_key }}
+    steps:
+      - name: Check out the candidate as data for path filtering and routing
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+          path: candidate
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Check whether this pull request affects routing
+        id: scope
+        env:
+          BASE_SHA: ${{ github.event.workflow_run.pull_requests[0].base.sha }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          status=0
+          git -C candidate diff --quiet --no-ext-diff --no-textconv "$BASE_SHA...$HEAD_SHA" -- \
+            plugins evals .claude-plugin codex-port/tests/ci-routing.rb .github/workflows/plugin-evals.yml .github/workflows/routing-status.yml || status=$?
+          case $status in
+            0) echo 'changed=false' >> "$GITHUB_OUTPUT" ;;
+            1) echo 'changed=true' >> "$GITHUB_OUTPUT" ;;
+            *) exit "$status" ;;
+          esac
+
+      - name: Check for ANTHROPIC_API_KEY
+        id: key
+        if: steps.scope.outputs.changed == 'true'
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: |
+          if [ -n "$ANTHROPIC_API_KEY" ]; then
+            echo "has_key=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "has_key=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::Routing evals skipped: ANTHROPIC_API_KEY is not configured."
+          fi
+
+  pending:
+    needs: prepare
+    if: needs.prepare.outputs.has_key == 'true'
+    permissions:
+      statuses: write
+    uses: ./.github/workflows/routing-status.yml
+    with:
+      host: Claude Code
+      state: pending
+
+  routing:
+    needs: prepare
+    if: needs.prepare.outputs.has_key == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out the evaluated pull request as data
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+          path: candidate
+          persist-credentials: false
+
+      - name: Check out the trusted default-branch routing driver
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          path: trusted
+          persist-credentials: false
+
+      - name: Prepare the candidate routing declarations and cases
+        run: ruby trusted/codex-port/tests/ci-routing.rb candidate routing-inputs
+
+      - name: Install Claude Code
+        run: |
+          # Pinned like the model: a CLI rollout must not look like a plugin regression.
+          # Raise it deliberately after re-running the suites locally on the new version.
+          curl -fsSL https://claude.ai/install.sh | bash -s 2.1.280
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
+      - name: Run routing evals
+        working-directory: routing-inputs
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        # --max-cost-usd is a safety net, not a budget: at ~USD 0.12 per case it must stay
+        # above the number of non-quarantined routing cases, or the suite aborts mid-run on
+        # every PR. Raise it as cases are added; 10 covers ~80 cases.
+        run: >
+          claude plugin eval . --eval-dir evals --tag routing
+          --trust-plugin --no-publish --ablation none
+          --model claude-sonnet-5-5 --threshold 1 --max-cost-usd 10
+          --json evals/results/routing.json --report evals/results/routing.html
+
+      - name: Upload eval results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: routing-eval-results
+          path: routing-inputs/evals/results/
+          if-no-files-found: ignore
+
+  result:
+    needs: [prepare, pending, routing]
+    if: always() && (needs.prepare.outputs.has_key == 'true' || needs.prepare.result == 'failure')
+    permissions:
+      statuses: write
+    uses: ./.github/workflows/routing-status.yml
+    with:
+      host: Claude Code
+      state: ${{ needs.routing.result == 'success' && 'success' || needs.routing.result == 'failure' && 'failure' || 'error' }}

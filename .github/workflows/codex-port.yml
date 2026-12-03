@@ -7,6 +7,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
@@ -17,8 +19,16 @@ jobs:
         run: |
           python3 codex-port/build.py --agents-for .
           test -z "$(git status --porcelain --untracked-files=all -- .agents .codex codex-port/build)"
+      - name: Validate the credentialed routing data projection offline
+        run: ruby codex-port/tests/ci-routing.rb . "$RUNNER_TEMP/tsh-routing-inputs"
+      - name: Install the release-tested Codex CLI
+        run: npm install --global @openai/codex@0.173.0-alpha.4.1
       - name: Run local port and archive checks
         run: |
           python3 codex-port/test-port.py
           python3 codex-port/test-close-workshop.py
           python3 codex-port/test-worker-policy.py
+          python3 codex-port/test-plugin-roles.py
+          python3 codex-port/test-context-wiring.py
+          python3 codex-port/test-approval-forms.py --native
+          python3 codex-port/test-jira-terminal.py

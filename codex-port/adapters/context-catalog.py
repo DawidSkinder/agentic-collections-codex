@@ -4,6 +4,7 @@
 import argparse
 import json
 import re
+from urllib.parse import urlsplit
 from pathlib import Path
 
 
@@ -46,7 +47,21 @@ def prepare(context, *, check):
     if target.resolve() != target:
         raise ValueError(f"{target}: refusing to write through a symlink")
     if target.exists():
-        if json.loads(target.read_text(encoding="utf-8")) != catalog:
+        existing = json.loads(target.read_text(encoding="utf-8"))
+        # The attachment adds one company package to this data-only marketplace.
+        company = [p for p in existing["plugins"] if p["name"] == "tsh-product-management"]
+        if len(company) == 1:
+            source = company[0].get("source", {})
+            path = source.get("path", "")
+            url = source.get("url", "")
+            offline = source.get("source") == "local" and re.fullmatch(
+                r"\./\.git/tsh-codex/tsh-product-management/[a-zA-Z0-9+.\-]+", path)
+            remote = (source.get("source") == "git-subdir"
+                      and path == "codex-port/build/plugins/tsh-product-management"
+                      and (urlsplit(url).scheme in {"https", "ssh"} or url.startswith("git@")))
+            if remote or offline:
+                existing["plugins"].remove(company[0])
+        if existing != catalog:
             raise ValueError(f"{target}: existing Codex catalog differs, left untouched")
     elif check:
         raise ValueError(f"{target}: Codex catalog is missing")

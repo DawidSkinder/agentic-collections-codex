@@ -115,6 +115,8 @@ def evaluate(case, repo, env, output):
         for grade in case["graders"]:
             if grade["type"] == "regex":
                 result = bool(re.search(grade["pattern"], "\n".join(trace)))
+                if grade.get("match") == "not_contains":
+                    result = not result
             else:
                 count = sum(
                     bool(re.search(grade["input_match"], action)) for action in trace
@@ -148,11 +150,13 @@ def main():
                 "-ryaml",
                 "-rjson",
                 "-e",
-                'puts JSON.generate(Dir.glob("evals/routing/*/case.yaml").sort.map{|p| YAML.load_file(p)})',
+                'paths = Dir.glob("evals/**/case.yaml").reject { |p| p.split("/").include?("results") }; '
+                'puts JSON.generate(paths.sort.map { |p| YAML.safe_load(File.read(p)) })',
             ],
             cwd=ROOT,
         )
     )
+    cases = [case for case in cases if "routing" in case["tags"]]
     if args.selected:
         unknown = set(args.selected) - {case["name"] for case in cases}
         if unknown:
@@ -219,7 +223,11 @@ def main():
                         RuntimeError,
                         ValueError,
                     ) as error:
-                        result = {"case": name, "error": str(error)}
+                        # The JSON files are publishable CI artifacts. Provider errors
+                        # can contain account details and belong in the local log.
+                        with (args.results / "codex.log").open("a") as log:
+                            print(f"{name}: {error}", file=log)
+                        result = {"case": name, "error": "Routing failed; see the local codex.log."}
                     (args.results / (name + ".json")).write_text(
                         json.dumps(result, indent=2) + "\n"
                     )

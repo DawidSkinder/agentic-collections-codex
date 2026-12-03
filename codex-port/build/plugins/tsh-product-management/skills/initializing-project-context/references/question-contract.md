@@ -30,8 +30,8 @@ question only when `the arguments supplied in the current request` already answe
 | # | Header | Question | Options |
 | --- | --- | --- | --- |
 | 1 | `Scaffold` | Create these files in `<CONTEXT_DIR>` and commit them there? Nothing leaves this machine. | `Create` — Write the files listed above and make the first commit; nothing is pushed · `Stop` — Write nothing |
-| 2 | `Repos` *(only when git repositories sit beside it)* | Which repositories should be connected to the knowledge base? *(multi-select)* | Each git repository from `siblings` (or `parent_siblings`), at most three, plus `None`. Description: "settings, the project pointer in CLAUDE.md, and read access for you". |
-| 3 | `Client` *(only with `Repos`)* | Which of them belong to the client — nothing may be committed there? *(multi-select)* | The same repositories, plus `None — all are ours`. Description of each: "local mode: config stays on this machine, git ignores it; each teammate connects it themselves". |
+| 2 | `Repos` *(only when git repositories sit beside it)* | Which repositories should be connected to the knowledge base? *(multi-select)* | Each git repository from `siblings` (or `parent_siblings`), at most three, plus `None`. Description: "team mode: .claude/settings.json, the CLAUDE.md pointer, .agents/plugins/marketplace.json and .codex/config.toml for your pull request; private read settings in .claude/settings.local.json and local Git exclusions". |
+| 3 | `Client` *(only with `Repos`)* | Which of them belong to the client — nothing may be committed there? *(multi-select)* | The same repositories, plus `None — all are ours`. Description of each: "local mode: .claude/settings.local.json, CLAUDE.local.md and .codex/config.toml stay on this machine via local Git exclusions; each teammate connects it themselves". |
 | 4 | `Remote` | Where will `<slug>-context` live on the git host? | `Keep it local for now` — Only you see it; publish later with *Add URL* · `Show me how` — Print how to create an empty repository and push. The URL of an **empty** repository you created on Bitbucket, GitHub or another host comes through *Other*, SSH or HTTPS. |
 
 ## P — the push
@@ -40,7 +40,7 @@ question only when `the arguments supplied in the current request` already answe
 | --- | --- | --- |
 | `Push` | Push `<branch>` of `<CONTEXT_DIR>` to the empty repository `<URL>` now? | `Push` — Publish it; from now on every change goes through branches and pull requests · `I'll push myself` — Print the command and leave it to you |
 
-Never asked without a reachable, empty remote. Never assumed from an earlier answer.
+Before this same P group, show the publication preflight result. If it identifies an offline Codex catalog that needs a portable source, name the catalog file, the source, the catalog-only local commit and the target branch and URL in the question. Choosing to push manually leaves these actions to the person. Never asked without a reachable, empty remote. Never assumed from an earlier answer.
 
 ## A1 — the project's URL
 
@@ -52,6 +52,6 @@ Never asked without a reachable, empty remote. Never assumed from an earlier ans
 
 | Header | Question | Options |
 | --- | --- | --- |
-| `Client` | May the team commit Claude Code configuration to `<repo>`? | `Yes — our repository` — `.claude/settings.json` and a `CLAUDE.md` block, for you to commit in a pull request · `No — the client's` — local mode: `settings.local.json` and `CLAUDE.local.md`, ignored by git; each teammate connects it themselves |
+| `Client` | May the team commit Claude Code and Codex configuration to `<repo>`? | `Yes — our repository` — `.claude/settings.json`, the `CLAUDE.md` block, `.agents/plugins/marketplace.json` and `.codex/config.toml` for your pull request; private read access in `.claude/settings.local.json` and local Git exclusions · `No — the client's` — local mode: `.claude/settings.local.json`, `CLAUDE.local.md` and `.codex/config.toml`, ignored via `.git/info/exclude`; each teammate connects it themselves |
 
 One question per repository, up to four in one call.
