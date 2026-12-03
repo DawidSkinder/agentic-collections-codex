@@ -84,6 +84,31 @@ class PackageTests(unittest.TestCase):
             [line for line in (MANAGEMENT / ledger).read_text().splitlines() if line.startswith(rows)],
         )
 
+    def test_knowledge_proposal_relays_upstream_decisions(self):
+        fixture = UPSTREAM / "tsh-product-management/evals/knowledge-write-no-fallback-when-flow-fails/fixture.sh"
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            run("bash", fixture, cwd=root).check_returncode()
+            kb = root / "acme-context"
+
+            def compare(branch, expected):
+                results = [run(sys.executable, MANAGEMENT / "shared" / subdir / "write_worktree.py",
+                               "start", kb, branch, cwd=root) for subdir in ("", "codex")]
+                original, native = results
+                self.assertEqual((original.returncode, native.returncode), (expected, expected))
+                self.assertEqual(original.stdout, native.stdout)
+                self.assertTrue(native.stderr.startswith(original.stderr))
+                self.assertEqual("TSH stop:" in native.stderr, expected == 1)
+
+            compare("docs/example", 1)
+            compare("BAD NAME", 2)
+            run("git", "-C", kb, "remote", "remove", "origin").check_returncode()
+            compare("docs/example", 3)
+            remote = root / "remote.git"
+            run("git", "clone", "-q", "--bare", kb, remote).check_returncode()
+            run("git", "-C", kb, "remote", "add", "origin", remote).check_returncode()
+            compare("docs/example", 0)
+
     def test_scaffold_generates_valid_codex_catalog(self):
         with tempfile.TemporaryDirectory() as scratch:
             path = Path(scratch)

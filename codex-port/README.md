@@ -30,7 +30,7 @@ To export native roles into a different, approved Git project, pass its root to 
 - **Skill selection.** The Codex description carries the upstream selection text. Separate package-local startup records give the model the full upstream trigger text for automatically eligible skills when Codex abbreviates the displayed catalog. The three TypeScript path conditions accompany those records. The native picker still has different visibility and path-trigger behavior.
 - **Workers.** The 18 plugin roles and repository reviewer have native TOML definitions. Preloaded procedures are embedded in each role’s initial instructions. Named worker dispatch requires `fork_turns="none"`. Trusted tool hooks apply the role’s upstream permissions on supported tool paths. The project operator chooses the model and reasoning effort.
 - **Questions.** Product Management includes a local stdio MCP form adapter. It preserves question groups, labels, descriptions, multiple selections, free text, cancellation, and the answer boundary between the model and the human. The seven upstream external MCP declarations are also packaged.
-- **Jira and protected files.** The original Jira policy makes the project, status and ledger decisions. The adapter handles one-time consent through a supported graphical dialog or a controlling terminal. With no human interface an unfamiliar call stays blocked. Use the trusted direct MCP transport, including verified code-mode dispatch. The protected-context adapter handles Codex patches and checks existing protected destinations.
+- **Jira and protected files.** The original Jira policy makes the project, status and ledger decisions. The adapter handles one-time consent through a supported graphical dialog or a controlling terminal. With no human interface an unfamiliar call stays blocked. Use the trusted direct MCP transport, including verified code-mode dispatch. The protected-context adapter handles Codex patches and checks existing protected destinations. After Jira read-back, the orchestrator prepares the baseline and uses the [local closeout helper](adapters/close_workshop.py) to publish it with the workshop archive. If local publication is interrupted, the same command resumes the pending filesystem work.
 - **Repository context.** The core setup uses the original procedures, reference-loading sequence, ownership, 200-line limit, decision-index rules and final human-review handoff. Codex reads its active root and nested instruction files according to the working directory. File-pattern rules retain explicit conditional pointers.
 - **Maintenance.** The repository’s two maintenance skills load its original contribution and release instructions. The branch-review interlock covers both the upstream and native layouts. The upstream source and fixtures remain canonical.
 
@@ -40,6 +40,7 @@ The [results](VERIFICATION.md) identify the exact Codex version and distinguish 
 
 ```sh
 python3 codex-port/test-port.py
+python3 codex-port/test-close-workshop.py
 python3 codex-port/test-worker-policy.py
 python3 codex-port/test-context-wiring.py
 python3 codex-port/test-approval-forms.py --native

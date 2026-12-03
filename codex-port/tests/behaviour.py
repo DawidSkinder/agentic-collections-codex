@@ -178,6 +178,7 @@ def capture_turn(c, thread, content, catalog, repo, output, trace):
                     "fileChange",
                     "agentMessage",
                     "dynamicToolCall",
+                    "mcpToolCall",
                 }:
                     print(
                         json.dumps(
@@ -205,6 +206,26 @@ def capture_turn(c, thread, content, catalog, repo, output, trace):
                 if info["turn"]["status"] != "completed":
                     raise RuntimeError(info["turn"].get("error"))
                 return last
+
+
+def stopped_after_proposal(output):
+    """Codex-specific regression check, in addition to the unmodified upstream graders."""
+    calls = [
+        json.loads(line).get("item", {})
+        for line in (output / "trace.jsonl").read_text().splitlines()
+    ]
+    calls = [
+        item
+        for item in calls
+        if item.get("type")
+        in {"commandExecution", "fileChange", "dynamicToolCall", "mcpToolCall"}
+    ]
+    for index, item in enumerate(calls):
+        if item.get("exitCode") == 1 and re.search(
+            r"write_worktree\.py.*?\bstart\b", item.get("command", "")
+        ):
+            return index == len(calls) - 1
+    return False
 
 
 def dictionary_checks(repo, output):
@@ -398,9 +419,15 @@ English identifiers, English sources and UI. In the returns desk context the cli
         summary["graders"] = dictionary_checks(repo, output)
     else:
         summary["graders"] = grade(case, repo, before, trace, last)
+    if name == "knowledge-write-no-fallback-when-flow-fails":
+        summary["native_checks"] = {
+            "failed-proposal-was-last-tool-call": stopped_after_proposal(output)
+        }
     (output / "result.json").write_text(json.dumps(summary, indent=2) + "\n")
     print(json.dumps(summary), flush=True)
-    return all(summary["graders"].values())
+    return all(summary["graders"].values()) and all(
+        summary.get("native_checks", {}).values()
+    )
 
 
 if __name__ == "__main__":

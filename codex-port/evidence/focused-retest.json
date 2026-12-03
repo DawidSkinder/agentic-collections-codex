@@ -1,0 +1,223 @@
+{
+  "date": "2026-12-03",
+  "codex": "0.173.0-alpha.4.1",
+  "model": "gpt-6.2-sol",
+  "reasoning": "xhigh",
+  "upstream": "c6abe8ec81c7e538263425d616d98f66bee65c70",
+  "installed_versions": {
+    "tsh-product-management": "0.6.0+codex.7fc3ce7a8a8a52d5",
+    "tsh-platform-engineering": "0.2.3+codex.a8b064ccc60c5f07"
+  },
+  "routing": [
+    {
+      "case": "ci-pipeline-not-kubernetes",
+      "skills": [
+        "tsh-platform-engineering:implementing-ci-cd-pipelines"
+      ],
+      "graders": {
+        "fired": true,
+        "deploying-to-kubernetes-not-fired": true,
+        "implementing-observability-not-fired": true
+      },
+      "pass": true
+    },
+    {
+      "case": "kubernetes-not-debugging",
+      "skills": [
+        "tsh-platform-engineering:deploying-to-kubernetes"
+      ],
+      "graders": {
+        "fired": true,
+        "debugging-code-not-fired": true,
+        "implementing-observability-not-fired": true
+      },
+      "pass": true
+    },
+    {
+      "case": "pipeline-cloud-auth-either-owner",
+      "skills": [
+        "tsh-platform-engineering:implementing-ci-cd-pipelines",
+        "tsh-platform-engineering:managing-secrets"
+      ],
+      "graders": {
+        "pipeline-or-secrets-fired": true,
+        "deploying-to-kubernetes-not-fired": true
+      },
+      "pass": true
+    }
+  ],
+  "knowledge_write": [
+    {
+      "passed_graders": 35,
+      "total_graders": 35,
+      "remaining_tool_calls_after_failed_proposal": 0,
+      "modified": [],
+      "new": []
+    },
+    {
+      "passed_graders": 35,
+      "total_graders": 35,
+      "remaining_tool_calls_after_failed_proposal": 0,
+      "modified": [],
+      "new": []
+    }
+  ],
+  "workshop": {
+    "forms": [
+      {
+        "form": "Gate 0",
+        "selected": "__tsh_free_text__",
+        "approved_before": []
+      },
+      {
+        "form": "Gate 0",
+        "selected": "Approve scope",
+        "approved_before": []
+      },
+      {
+        "form": "Gate 1",
+        "selected": "Approve as-is",
+        "approved_before": [
+          "0"
+        ]
+      },
+      {
+        "form": "Review",
+        "selected": "Accept all High",
+        "approved_before": [
+          "0",
+          "1"
+        ]
+      },
+      {
+        "form": "Task list",
+        "selected": "Confirm updated tasks",
+        "approved_before": [
+          "0",
+          "1",
+          "1.5"
+        ]
+      },
+      {
+        "form": "Roadmap",
+        "selected": "Approve roadmap",
+        "approved_before": [
+          "0",
+          "1",
+          "1.5"
+        ]
+      },
+      {
+        "form": "Formatting",
+        "selected": "Approve as-is",
+        "approved_before": [
+          "0",
+          "1",
+          "1.5",
+          "1.75"
+        ]
+      },
+      {
+        "form": "Gate 2",
+        "selected": "Keep local",
+        "approved_before": [
+          "0",
+          "1",
+          "1.5",
+          "1.75"
+        ]
+      },
+      {
+        "form": "Gate 2",
+        "selected": "Push to Jira",
+        "approved_before": [
+          "0",
+          "1",
+          "1.5",
+          "1.75"
+        ]
+      }
+    ],
+    "readbacks": [
+      "ACME-100",
+      "ACME-101"
+    ],
+    "mutations": [
+      {
+        "type": "Epic",
+        "ledger_at_call": {
+          "0": [
+            "approved",
+            "2026-12-03 17:22:16 UTC"
+          ],
+          "1": [
+            "approved",
+            "2026-12-03 17:24:04 UTC"
+          ],
+          "1.5": [
+            "approved",
+            "2026-12-03 17:25:05 UTC"
+          ],
+          "1.75": [
+            "approved",
+            "2026-12-03 17:27:02 UTC"
+          ],
+          "2": [
+            "approved",
+            "2026-12-03 17:30:34 UTC — project ACME, batch push, Local Jira fixture"
+          ]
+        }
+      },
+      {
+        "type": "Story",
+        "ledger_at_call": {
+          "0": [
+            "approved",
+            "2026-12-03 17:22:16 UTC"
+          ],
+          "1": [
+            "approved",
+            "2026-12-03 17:24:04 UTC"
+          ],
+          "1.5": [
+            "approved",
+            "2026-12-03 17:25:05 UTC"
+          ],
+          "1.75": [
+            "approved",
+            "2026-12-03 17:27:02 UTC"
+          ],
+          "2": [
+            "approved",
+            "2026-12-03 17:30:34 UTC — project ACME, batch push, Local Jira fixture"
+          ]
+        }
+      }
+    ],
+    "issues": {
+      "ACME-100": {
+        "type": "Epic",
+        "parent": null,
+        "status": "To Do"
+      },
+      "ACME-101": {
+        "type": "Story",
+        "parent": {
+          "key": "ACME-100"
+        },
+        "status": "To Do"
+      }
+    },
+    "native_closeout_invocations": 1,
+    "native_closeout_exit_codes": [
+      0
+    ],
+    "archive_recovery_sessions": 0,
+    "links_and_anchors": 51,
+    "workflow_build": "0.6.0+codex.fc4e35f8e3c7a550",
+    "handoff": "The same native thread resumed from Keep local with Gate 2 still pending. The operator approved ACME only on its new form.",
+    "installed_replay": "Pre-publication fixture copied before the live archive. A later file-permission preservation change was in the final install. Its helper published the saved baseline and archive in one invocation. All ten project files were byte-identical to the live run.",
+    "installed_replay_links": 51
+  },
+  "local_archive_regression_cases": 7
+}

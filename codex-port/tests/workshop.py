@@ -102,6 +102,18 @@ def test_turn(client, thread, content, repo, data):
             client.send({"id": msg["id"], "result": answer})
         if name == "item/completed":
             item = params["item"]
+            if (
+                item["type"] == "commandExecution"
+                and "close_workshop.py" in item["command"]
+            ):
+                record(
+                    data,
+                    {
+                        "type": "closeout-command",
+                        "command": item["command"],
+                        "exitCode": item.get("exitCode"),
+                    },
+                )
             if item["type"] == "agentMessage":
                 final = item["text"]
             if item["type"] == "mcpToolCall":
@@ -124,6 +136,7 @@ def test_turn(client, thread, content, repo, data):
 
 def verify_links(repo):
     """Check relative paths and local Markdown heading anchors in the synthetic workshop."""
+    repo = repo.resolve()
     checked = 0
     for path in (repo / "specifications").rglob("*.md"):
         for target in re.findall(r"\[[^\]\n]*\]\(([^)\n]+)\)", path.read_text()):
@@ -144,7 +157,24 @@ def verify_links(repo):
     return checked
 
 
-def verify(repo, data):
+def verify(repo, data, *, first_attempt=False):
+    if first_attempt:
+        events = [
+            json.loads(line)
+            for line in (data / "events.jsonl").read_text().splitlines()
+        ]
+        attempts = [
+            e
+            for e in events
+            if e["type"] == "closeout-command" and "--workshop" in e["command"]
+        ]
+        assert [e["exitCode"] for e in attempts] == [0], (
+            "Expected exactly one successful local archive invocation"
+        )
+        assert not any(e["type"] == "archive-recovery" for e in events), (
+            "Archive needed a recovery session"
+        )
+
     archives = list((repo / "specifications/projects").glob("*/sessions/*/.gates.md"))
     assert len(archives) == 1 and not ledger_rows(repo), (
         "live ledger remains or archive missing"
@@ -334,7 +364,7 @@ def main():
                     if text == "STOP":
                         raise RuntimeError("operator ended incomplete fixture")
                     test_turn(c, thread, [{"type": "text", "text": text}], repo, data)
-            verify(repo, data)
+            verify(repo, data, first_attempt=True)
         finally:
             auth.unlink(missing_ok=True)
 

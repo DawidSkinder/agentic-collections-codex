@@ -32,7 +32,8 @@ JIRA_WRITE = """**Jira transport requirement.** Before the first Jira write, con
 ROUTING_SCOPE = {
     "managing-secrets": "Select for a secrets storage, distribution, rotation, audit or pipeline authentication deliverable. A cloud service’s identity and access grants during resource provisioning belong to the provider’s Terraform skill.",
     "implementing-observability": "Select for changes to telemetry, SLOs, alerting or diagnostics. A delivery pipeline can use an existing health check without changing observability.",
-    "deploying-to-kubernetes": "Select for a cluster workload, deployment manifests or cluster troubleshooting. A CI workflow can target an existing cluster without changing its Kubernetes deployment.",
+    "implementing-ci-cd-pipelines": "Owns release strategy in the delivery workflow: rollout stages, traffic promotion, health thresholds and rollback. Select this skill alone for a pipeline change that deploys to an existing cluster. Add a Kubernetes or telemetry skill only for separately requested changes to those artifacts.",
+    "deploying-to-kubernetes": "Owns Kubernetes workload definitions, charts, scaling and cluster troubleshooting. For rollout or promotion logic in a delivery workflow, select implementing-ci-cd-pipelines. A cluster, workload or deployment command named as the destination does not itself request a manifest change.",
     "writing-technical-documents": "Select for document authoring or prose revision. Recording or superseding a decision belongs to managing-decision-records, which owns its lifecycle and format.",
     "orchestrating-feature-implementation": "Select for delivery orchestration. A presentation-only change in one file using a field already supplied to the UI falls under TSH's trivial-change exception.",
     "configuring-typescript-for-serverless": "Select for a TypeScript configuration, runtime or bundling decision in a Lambda service. Function events and IAM configuration belong to configuring-serverless-service.",
@@ -146,6 +147,31 @@ def host_text(text, relative):
             "Confirm the project-scoped shared plugin in the knowledge base and the attached repositories with\n"
             "`codex plugin list` in each folder, after the trusted project loads.",
         )
+    if relative.as_posix() == "skills/formatting-jira-issues/references/pushing-to-jira.md":
+        position = text.index("If any creation or update fails")
+        text = text[:position] + """**Codex local closeout.** After the Step 10 read-back succeeds (or the user accepts a
+documented mismatch), prepare the complete refreshed baseline as
+`specifications/<workshop-name>/.task-baseline.pending.md`. Read the existing project
+baseline and the task-baseline example first. Keep other Jira-keyed entries and prior
+session index rows. Include the verified titles, status, priority, parent, and the
+new dated session index row. Write any baseline links relative to the final project
+directory. This file is a draft until the archive is published.
+
+From the repository root, run the packaged helper once, using the actual project,
+workshop and date used for the index row:
+
+```sh
+python3 "$TSH_PLUGIN_ROOT/shared/codex/close_workshop.py" --workshop "<workshop-name>" --project "<project-name>" --date "<YYYY-MM-DD>"
+```
+
+It archives the named BA artifacts, closes the live ledger, adjusts relative links
+and publishes the prepared baseline. Keep raw workshop inputs where they are. Verify
+the resulting archive, project roadmap links and baseline against the read-back.
+If local publication is interrupted, resume the same command with the same arguments.
+Do not repeat a Jira mutation to finish a local archive.
+
+""" + text[position:]
+    text = text.replace("shared/write_worktree.py", "shared/codex/write_worktree.py")
     if relative.as_posix() == "shared/locating-project-context.md":
         start = text.index("**`READ_ACCESS=missing`**")
         end = text.index("\n## 2. Sync", start)
@@ -187,6 +213,14 @@ def skill_text(source, target, relative):
         host += "\n" + INTERNAL_ONLY
     if name == "verifying-ui":
         host = host.replace("including if this skill appears in Codex's selector", "as a bundled verification contract")
+    if name in {"formatting-jira-issues", "orchestrating-business-analysis"}:
+        host += ("\nFor the local archive and baseline refresh after verified Jira read-back, use the "
+                 "packaged close_workshop.py procedure in the formatting skill’s pushing-to-jira.md, Step 11. "
+                 "The orchestrator owns this step. Do not move artifacts separately.\n")
+    if name == "writing-project-knowledge":
+        host += ("\nRun the shared write-worktree proposal as a standalone command. When start exits 1, "
+                 "return the helper’s diagnostic to the person as the final response for this request. "
+                 "The upstream stop applies to read-only checks too. The helper has already checked the remote.\n")
     if name == "initializing-project-context":
         host += "\n" + (PORT / "adapters" / "context-initialization.md").read_text(encoding="utf-8")
     if name == "capturing-project-checks":
@@ -305,6 +339,9 @@ def build_plugin(source, output, agents):
             shutil.copy2(old, new)
     manifest = plugin_manifest(read_json(source / ".claude-plugin/plugin.json"))
     if plugin == "tsh-product-management":
+        (output / "shared/codex").mkdir(exist_ok=True)
+        shutil.copy2(PORT / "adapters/close_workshop.py", output / "shared/codex/close_workshop.py")
+        shutil.copy2(PORT / "adapters/write_worktree.py", output / "shared/codex/write_worktree.py")
         shutil.copy2(PORT / "adapters/ask-user.mjs", output / "shared/ask-user.mjs")
         config_path = output / ".mcp.json"
         config = read_json(config_path) if config_path.is_file() else {"mcpServers": {}}
